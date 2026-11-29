@@ -60,7 +60,7 @@ Some sites (Facebook, many CDNs) don't let other pages read their images. The fi
 Compress-Archive -Path extension\* -DestinationPath dist\bluffy-bee.zip -Force
 ```
 
-Chrome Web Store images live in `store/` and the listing text in [store/LISTING.md](store/LISTING.md). To re-render the images after a UI change, run `node store/src/serve.js` in one terminal and `node store/src/render.js` in another.
+Chrome Web Store images live in `store/` and the listing text in [store/LISTING.md](store/LISTING.md). To re-render the images after a UI change, run `node store/src/serve.js` in one terminal and `node store/src/render.js` in another. `node store/src/record.js` re-records the 30-second promo video (`store/bluffy-bee-promo.mp4`) the same way, using only Chrome.
 
 ## License
 

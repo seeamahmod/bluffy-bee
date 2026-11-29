@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bluffy Bee — video encoder</title></head>
+<body style="margin:0">
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+// Plays the recorded frames (frames/list.json) onto a canvas at 30 fps and encodes them with MediaRecorder.
+// Called by record.js: await encode() -> { type, data(base64) }
+const FPS = 30;
+window.encode = async () => {
+  const list = await (await fetch('frames/list.json')).json(); // [{ f: 'f00001.jpg', t: seconds }]
+  const total = list[list.length - 1].t + 0.5;
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+  const type = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    .find((t) => MediaRecorder.isTypeSupported(t));
+  const stream = canvas.captureStream(0), track = stream.getVideoTracks()[0];
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10_000_000 });
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => (rec.onstop = r));
+  // Pre-fetch compressed frames; decode just in time.
+  const blobs = await Promise.all(list.map((x) => fetch('frames/' + x.f).then((r) => r.blob())));
+  const frames = Math.ceil(total * FPS);
+  let src = 0, next = await createImageBitmap(blobs[0]);
+  rec.start();
+  const t0 = performance.now();
+  for (let i = 0; i < frames; i++) {
+    const t = i / FPS;
+    let advanced = false;
+    while (src + 1 < list.length && list[src + 1].t <= t) { src++; advanced = true; }
+    if (advanced || i === 0) { next.close && i > 0 && next.close(); next = await createImageBitmap(blobs[src]); }
+    ctx.drawImage(next, 0, 0, 1280, 720);
+    track.requestFrame();
+    const wait = t0 + ((i + 1) * 1000) / FPS - performance.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+  rec.stop(); await done;
+  const blob = new Blob(chunks, { type });
+  const buf = new Uint8Array(await blob.arrayBuffer()); let s = '';
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return { type, data: btoa(s), seconds: total };
+};
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

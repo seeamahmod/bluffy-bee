@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bluffy Bee — promo video stage</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;overflow:hidden}
+  body{width:1280px;height:720px;position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:#191919;
+    background:radial-gradient(900px 500px at 85% -10%, rgba(255,255,255,.35), transparent 60%),#FCBB10}
+  .comb{position:absolute;inset:0;opacity:.10;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v31L28 62 2 47V16zM28 62v35M2 47 0 48M54 47l2 1' fill='none' stroke='%23191919' stroke-width='1.5'/%3E%3C/svg%3E")}
+  .cap{position:absolute;left:48px;top:30px;font-size:32px;line-height:40px;font-weight:700;letter-spacing:-0.5px;transition:opacity .25s,transform .25s}
+  .cap.out{opacity:0;transform:translateY(6px)}
+  .brand{position:absolute;right:48px;top:36px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;line-height:24px}
+  .brand img{width:36px;height:36px}
+  .frame{position:absolute;left:40px;top:100px;width:1200px;height:640px;background:#fff;border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 30px 80px -20px rgba(60,40,0,.45),0 0 0 1px rgba(25,25,25,.12)}
+  .bar{height:36px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#EDEAE6;border-bottom:1px solid #DCD7D0}
+  .dot{width:12px;height:12px;border-radius:50%;background:#D9D3CC}
+  .url{margin-left:14px;width:400px;height:24px;border-radius:12px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#6B6B6B}
+  .ext{margin-left:auto;position:relative;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .ext img{width:20px;height:20px}
+  .ext.on{background:#fff;box-shadow:inset 0 0 0 1px #DCD7D0}
+  .badge{position:absolute;right:-6px;bottom:-4px;background:#0D99FF;color:#fff;font:700 8px/11px "Segoe UI";padding:0 3px;border-radius:3px;opacity:0;transition:opacity .2s}
+  .ext.on .badge{opacity:1}
+  iframe{display:block;border:0;width:1200px;height:604px}
+  .cursor,.ripple{pointer-events:none}
+  .cursor{position:absolute;left:0;top:0;width:24px;height:24px;z-index:5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+  .ripple{position:absolute;z-index:4;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(13,153,255,.35);transform:scale(.2);opacity:1;transition:transform .45s ease-out,opacity .45s ease-out}
+  .ripple.go{transform:scale(1.4);opacity:0}
+  .card{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(900px 500px at 50% 0%, rgba(255,255,255,.4), transparent 65%),#FCBB10;transition:opacity .45s}
+  .card.out{opacity:0;pointer-events:none}
+  .card .mark{width:136px;height:136px;border-radius:34px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 44px -16px rgba(60,40,0,.55)}
+  .card .mark img{width:108px;height:108px}
+  .card h1{margin:28px 0 0;font-size:72px;line-height:76px;font-weight:800;letter-spacing:-1.8px}
+  .card p{margin:12px 0 0;font-size:26px;line-height:34px;font-weight:600;color:rgba(25,25,25,.78)}
+  .card .key{margin-top:26px;padding:8px 16px;border-radius:999px;background:#191919;color:#FCBB10;font-weight:700;font-size:16px}
+</style>
+</head>
+<body>
+  <div class="comb"></div>
+  <div class="cap out" id="cap"></div>
+  <div class="brand"><img src="../../extension/icons/icon-128.png" alt="">Bluffy Bee</div>
+  <div class="frame" id="frame">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">halden.example/shop</span>
+      <span class="ext" id="ext"><img src="../../extension/icons/icon-48.png" alt=""><span class="badge">ON</span></span></div>
+    <iframe id="site" src="site.html" scrolling="no"></iframe>
+  </div>
+  <svg class="cursor" id="cur" viewBox="0 0 22 22"><path d="M3 2v16l4.5-4 3 7 3-1.3-3-6.8H17z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <div class="card" id="intro"><div class="mark"><img src="../../assets/logo.png" alt=""></div><h1>Bluffy Bee</h1><p>Hover anything on a website. Read it like a design file.</p></div>
+  <div class="card out" id="outro"><div class="mark"><img src="../../assets/logo.png" alt=""></div><h1>Bluffy Bee</h1><p>Size, spacing, type, effects and images, one hover away.</p><span class="key">Alt + Shift + I</span></div>
+<script>
+// Driven by record.js over the DevTools protocol. Coordinates are page pixels.
+const $ = (id) => document.getElementById(id);
+const site = $('site'), frame = $('frame');
+const BAR = 36;
+let root = null;
+function shadow() { if (!root) { const h = site.contentDocument.querySelector('bluffy-bee'); root = h && h.shadowRoot; } return root; }
+window.cap = (text) => { const c = $('cap'); c.classList.add('out'); setTimeout(() => { c.textContent = text; if (text) c.classList.remove('out'); }, 260); };
+window.show = (id, on) => $(id).classList.toggle('out', !on);
+window.cursor = (x, y) => { $('cur').style.transform = `translate(${x - 3}px, ${y - 2}px)`; };
+window.ripple = (x, y) => { const r = document.createElement('div'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; document.body.append(r); requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('go'))); setTimeout(() => r.remove(), 600); };
+window.extOn = () => $('ext').classList.add('on');
+window.extPoint = () => { const r = $('ext').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+// Point inside an element of the site, as page coordinates.
+window.point = (sel, fx, fy) => {
+  const d = site.contentDocument, fr = frame.getBoundingClientRect();
+  let x, y;
+  if (sel === 'gap') {
+    const a = d.querySelector('.card:nth-child(1)').getBoundingClientRect(), b = d.querySelector('.card:nth-child(2)').getBoundingClientRect();
+    x = (a.right + b.left) / 2; y = a.top + a.height * fy;
+  } else { const r = d.querySelector(sel).getBoundingClientRect(); x = r.left + r.width * fx; y = r.top + r.height * fy; }
+  return { x: Math.round(fr.left + x), y: Math.round(fr.top + BAR + y) };
+};
+// Point on a control inside the inspector panel.
+window.uiPoint = (sel) => {
+  const r = shadow().querySelector(sel).getBoundingClientRect(), fr = frame.getBoundingClientRect();
+  return { x: Math.round(fr.left + r.left + r.width / 2), y: Math.round(fr.top + BAR + r.top + r.height / 2) };
+};
+window.scrollSite = (y) => site.contentWindow.scrollTo({ top: y, behavior: 'smooth' });
+window.toast = (text, ok) => {
+  const t = shadow() && shadow().querySelector('.toast'); if (!t) return;
+  if (!text) { t.hidden = true; return; }
+  t.textContent = text; t.hidden = false; t.style.borderColor = ok ? '#14AE5C' : '';
+};
+site.addEventListener('load', () => { toast(null); document.body.dataset.ready = '1'; });
+</script>
+</body>
+</html>

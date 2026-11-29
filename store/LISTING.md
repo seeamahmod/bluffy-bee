@@ -48,6 +48,9 @@ Keys: Alt+Shift+I start/stop · Click pin · C copy as CSS · Esc unpin/exit
 | Screenshots (upload in this order) | `screenshot-1-element.png` … `screenshot-5-copy.png` | 1280 × 800 |
 | Small promo tile | `promo-small-440x280.png` | 440 × 280 |
 | Marquee promo tile | `promo-marquee-1400x560.png` | 1400 × 560 |
+| Promo video | `bluffy-bee-promo.mp4` → upload to YouTube, paste the link | 1280 × 720, 30 s |
+
+The store only takes a **YouTube link** for the video. Upload `bluffy-bee-promo.mp4` to YouTube (Public or Unlisted), then paste its URL in **Global promo video**. Suggested YouTube title: *Bluffy Bee — inspect any website like a design file*. The video has no sound.
 
 **Official URL:** none  ·  **Homepage URL:** https://github.com/seeamahmod/bluffy-bee  ·  **Support URL:** https://github.com/seeamahmod/bluffy-bee/issues
 
