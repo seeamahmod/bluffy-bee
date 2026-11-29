@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bloopy Size",
   "short_name": "Bloopy Size",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Hover any element to read its size, spacing, fills, radius, typography and effects the way Figma shows them.",
   "minimum_chrome_version": "120",
   "icons": {

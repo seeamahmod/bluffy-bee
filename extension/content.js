@@ -327,12 +327,164 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- images
+  // Every image row keeps a reference here; buttons carry only an index.
+  let imgItems = [];
+  const SAFE_URL = /^(https?:|data:image\/|blob:)/i;
+  const sizeCache = new Map();
+  function absUrl(u, base) { try { const x = new URL(u, base || doc.baseURI).href; return SAFE_URL.test(x) ? x : null; } catch { return null; } }
+  /** Largest candidate from a srcset string. */
+  function bestFromSrcset(srcset, base) {
+    let best = null, bestScore = -1;
+    for (const part of (srcset || '').split(/,\s+(?=\S)/)) {
+      const [u, d] = part.trim().split(/\s+/);
+      if (!u) continue;
+      const score = d ? (d.endsWith('w') ? num(d) : num(d) * 1000) : 1000;
+      if (score > bestScore) { bestScore = score; best = absUrl(u, base); }
+    }
+    return best;
+  }
+  /** url() values from a background-image layer; for image-set() picks the highest density. */
+  function urlsFromLayer(layer) {
+    const set = fnArgs(layer, 'image-set')[0] || fnArgs(layer, '-webkit-image-set')[0];
+    const src = set != null ? set : layer;
+    const cands = splitTop(src).map((c) => {
+      const u = fnArgs(c, 'url')[0]; if (u == null) return null;
+      const dens = (c.match(/(\d+(?:\.\d+)?)x\s*$/) || [])[1];
+      return { u: u.replace(/^["']|["']$/g, ''), d: dens ? num(dens) : 1 };
+    }).filter(Boolean);
+    if (!cands.length) return [];
+    if (set != null) { cands.sort((a, b) => b.d - a.d); return [absUrl(cands[0].u)].filter(Boolean); }
+    return cands.map((c) => absUrl(c.u)).filter(Boolean);
+  }
+  function formatOf(url, blobType) {
+    const t = blobType || (url.startsWith('data:') ? (url.match(/^data:image\/([a-z0-9+.-]+)/i) || [])[1] : null);
+    if (t) return t.replace(/^image\//, '').replace('svg+xml', 'svg').replace('jpeg', 'jpg').toUpperCase();
+    const ext = (url.split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+    return ext ? ext.replace('jpeg', 'jpg').toUpperCase() : 'IMAGE';
+  }
+  /** Images that belong to this element itself (Figma: image fills). */
+  function ownImages(el, cs) {
+    const out = [];
+    if (el.tagName === 'IMG') {
+      const pic = el.parentElement && el.parentElement.tagName === 'PICTURE' ? el.parentElement : null;
+      let url = bestFromSrcset(el.srcset, el.baseURI);
+      if (pic) for (const s of pic.querySelectorAll('source[srcset]')) { const u = bestFromSrcset(s.srcset, el.baseURI); if (u && !url) url = u; }
+      url = url || absUrl(el.currentSrc || el.src);
+      if (url) out.push({ kind: /\.svg(\?|#|$)|^data:image\/svg/i.test(url) ? 'svgurl' : 'img', url, node: el, w: url === el.currentSrc ? el.naturalWidth : 0, h: url === el.currentSrc ? el.naturalHeight : 0 });
+    } else if (el.tagName === 'VIDEO' && el.poster) {
+      const url = absUrl(el.poster); if (url) out.push({ kind: 'img', url, node: el });
+    } else if (el.tagName === 'CANVAS') {
+      out.push({ kind: 'canvas', node: el, w: el.width, h: el.height });
+    } else if (el instanceof SVGElement) {
+      const svgRoot = el.ownerSVGElement || el; out.push({ kind: 'svg', node: svgRoot, w: Math.round(svgRoot.getBoundingClientRect().width), h: Math.round(svgRoot.getBoundingClientRect().height) });
+    }
+    const bi = cs.backgroundImage;
+    if (bi && bi !== 'none') for (const layer of splitTop(bi)) for (const url of urlsFromLayer(layer)) out.push({ kind: /\.svg(\?|#|$)|^data:image\/svg/i.test(url) ? 'svgurl' : 'img', url, node: el });
+    return out;
+  }
+  /** Images inside an element (only gathered when pinned, to keep hovering fast). */
+  function innerImages(el) {
+    const out = [], seen = new Set();
+    const vis = (n) => { const r = n.getBoundingClientRect(); return r.width > 4 && r.height > 4; };
+    for (const n of el.querySelectorAll('img, video[poster], canvas, svg')) {
+      if (out.length >= 8) break;
+      if (n instanceof SVGElement && n.ownerSVGElement) continue;
+      if (!vis(n)) continue;
+      for (const it of ownImages(n, getComputedStyle(n))) { const key = it.url || it.node; if (!seen.has(key)) { seen.add(key); out.push(it); } }
+    }
+    let scanned = 0;
+    for (const n of el.querySelectorAll('*')) {
+      if (out.length >= 8 || ++scanned > 400) break;
+      const bi = getComputedStyle(n).backgroundImage;
+      if (!bi || bi === 'none' || !/url\(/.test(bi) || !vis(n)) continue;
+      for (const layer of splitTop(bi)) for (const url of urlsFromLayer(layer)) if (!seen.has(url)) { seen.add(url); out.push({ kind: /\.svg(\?|#|$)/i.test(url) ? 'svgurl' : 'img', url, node: n }); }
+    }
+    return out;
+  }
+  const countInnerImages = (el) => el.querySelectorAll('img, video[poster], canvas, svg:not(svg svg)').length;
+  function probeSize(item, textNode) {
+    if (item.w && item.h) return;
+    if (!item.url) return;
+    const done = (w, hh) => { item.w = w; item.h = hh; if (textNode && textNode.isConnected) textNode.textContent = `${formatOf(item.url)} · ${w} × ${hh}`; };
+    if (sizeCache.has(item.url)) { const s = sizeCache.get(item.url); done(s[0], s[1]); return; }
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { sizeCache.set(item.url, [im.naturalWidth, im.naturalHeight]); done(im.naturalWidth, im.naturalHeight); };
+    im.onerror = () => { if (textNode && textNode.isConnected) textNode.textContent = formatOf(item.url); };
+    im.src = item.url;
+  }
+  const ACT_ICON = {
+    copy: () => ICON.copy(),
+    link: () => svg([P('M6.8 9.2a2.6 2.6 0 003.7 0l2-2a2.6 2.6 0 00-3.7-3.7l-.6.6', '#B3B3B3'), P('M9.2 6.8a2.6 2.6 0 00-3.7 0l-2 2a2.6 2.6 0 003.7 3.7l.6-.6', '#B3B3B3')]),
+    open: () => svg([P('M9 3h4v4M13 3L7.5 8.5', '#B3B3B3'), P('M11.5 9.5V12a1 1 0 01-1 1H4a1 1 0 01-1-1V5.5a1 1 0 011-1h2.5', '#B3B3B3')]),
+  };
+  function imageRow(item) {
+    const i = imgItems.push(item) - 1;
+    const r = h('div', 'imr');
+    const th = h('span', 'th');
+    if (item.url) { const im = doc.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = item.url; th.append(im); }
+    else th.textContent = item.kind === 'svg' ? 'SVG' : 'IMG';
+    const info = h('span', 'imi');
+    const label0 = item.kind === 'svg' ? `SVG · ${item.w} × ${item.h}` : item.kind === 'canvas' ? `Canvas · ${item.w} × ${item.h}` :
+      (item.w ? `${formatOf(item.url)} · ${item.w} × ${item.h}` : `${formatOf(item.url)} · …`);
+    const top = h('span', 'v', label0);
+    const name = item.url ? decodeURIComponent((item.url.split(/[?#]/)[0].split('/').pop() || '').slice(0, 80)) || 'image' : item.kind === 'svg' ? 'Inline vector' : 'Canvas';
+    info.append(top, h('span', 'ims', item.url && item.url.startsWith('data:') ? 'Embedded image' : name));
+    r.append(th, info);
+    const btn = (act, title) => { const b = h('span', 'ib'); b.dataset.act = act; b.dataset.i = String(i); b.title = title; b.append(ACT_ICON[act === 'img-copy' ? 'copy' : act === 'img-link' ? 'link' : 'open']()); return b; };
+    r.append(btn('img-copy', item.kind === 'svg' || item.kind === 'svgurl' ? 'Copy SVG code' : 'Copy image (original size)'));
+    if (item.url && !item.url.startsWith('blob:')) r.append(btn('img-link', 'Copy image link'));
+    if (item.url && /^https?:/i.test(item.url)) r.append(btn('img-open', 'Open original'));
+    probeSize(item, top);
+    return r;
+  }
+  async function svgText(item) {
+    if (item.kind === 'svg') {
+      const c = item.node.cloneNode(true);
+      if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      return new XMLSerializer().serializeToString(c);
+    }
+    const res = await fetch(item.url, { mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error('fetch');
+    return res.text();
+  }
+  /** Original pixels as PNG (the only image type the clipboard takes). PNG originals are copied byte-for-byte. */
+  async function pngBlob(item) {
+    if (item.kind === 'canvas') return new Promise((res, rej) => item.node.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'));
+    const res = await fetch(item.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
+    if (!res.ok) throw new Error('fetch');
+    const blob = await res.blob();
+    const bmp = await createImageBitmap(blob);
+    item.w = bmp.width; item.h = bmp.height;
+    if (blob.type === 'image/png') { bmp.close(); return blob; }
+    const c = new OffscreenCanvas(bmp.width, bmp.height);
+    c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+    return c.convertToBlob({ type: 'image/png' });
+  }
+  function imageAction(act, item) {
+    if (!item) return;
+    if (act === 'img-link') { copy(item.url, 'image link'); return; }
+    if (act === 'img-open') { window.open(item.url, '_blank', 'noopener,noreferrer'); return; }
+    // Call clipboard.write synchronously inside the click so Chrome keeps the user gesture.
+    if (item.kind === 'svg' || item.kind === 'svgurl') {
+      const p = svgText(item).then((t) => new Blob([t], { type: 'text/plain' }));
+      navigator.clipboard.write([new ClipboardItem({ 'text/plain': p })])
+        .then(() => showToast('Copied SVG code — paste into Figma as vectors'))
+        .catch(() => showToast('This site blocks reading the SVG — use Open original'));
+      return;
+    }
+    showToast('Copying image…');
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob(item) })])
+      .then(() => showToast(`Copied image · ${item.w} × ${item.h} at original size`))
+      .catch(() => showToast(/^https?:/i.test(item.url || '') ? 'This site blocks copying its images — use Open original' : 'Could not copy this image'));
+  }
+
   function fillsOf(el, cs) {
     const out = [];
-    if (/^(IMG|VIDEO|CANVAS|PICTURE|IFRAME)$/.test(el.tagName)) out.push(paintRow(el.tagName === 'VIDEO' ? 'Video' : 'Image'));
     const bi = cs.backgroundImage;
     if (bi && bi !== 'none') {
       for (const lay of splitTop(bi)) {
+        if (/url\(/i.test(lay) && !/gradient\(/.test(lay)) continue; // image layers are listed as image rows
         let name = 'Image', css = null;
         if (/^(repeating-)?linear-gradient/.test(lay)) name = 'Linear gradient';
         else if (/^(repeating-)?radial-gradient/.test(lay)) name = 'Radial gradient';
@@ -458,6 +610,129 @@
     const fx = effectsOf(el, cs, isText);
     if (!fx.length) return null;
     const s = section('Effects', String(fx.length)); fx.forEach((e) => s.append(fxBlock(e))); return s;
+  }
+
+  // ---------------------------------------------------------------- hover state (default → hover)
+  // Reads the page's own :hover rules, so only properties the site really changes on hover are compared.
+  let hoverRules = null, hoverRulesAt = 0;
+  function getHoverRules() {
+    if (hoverRules && performance.now() - hoverRulesAt < 5000) return hoverRules;
+    const out = [];
+    const walk = (rules) => {
+      for (const r of rules) {
+        try {
+          if (r.selectorText && r.selectorText.includes(':hover')) { const props = [...r.style]; if (props.length) out.push({ sel: r.selectorText, props }); }
+          else if (r.cssRules) {
+            if (r.media && r.media.mediaText && !matchMedia(r.media.mediaText).matches) continue;
+            walk(r.cssRules);
+          }
+        } catch { /* skip */ }
+        if (out.length > 4000) return;
+      }
+    };
+    for (const s of [...doc.styleSheets, ...(doc.adoptedStyleSheets || [])]) { try { walk(s.cssRules); } catch { /* cross-origin sheet */ } }
+    hoverRules = out; hoverRulesAt = performance.now();
+    return out;
+  }
+  /** Which hover rules apply to el right now, the element whose :hover triggers them, and the properties they set. */
+  function hoverMatch(el) {
+    const props = new Set(); let anchor = null;
+    for (const r of getHoverRules()) {
+      for (const sel of splitTop(r.sel)) {
+        if (!sel.includes(':hover')) continue;
+        let ok = false; try { ok = el.matches(sel); } catch { ok = false; }
+        if (!ok) continue;
+        r.props.forEach((p) => props.add(p));
+        for (const comp of sel.split(/\s*[>+~]\s*|\s+(?![^[(]*[\])])/)) {
+          if (!comp.includes(':hover')) continue;
+          let a = null; try { a = el.closest(comp); } catch { a = null; }
+          if (a && (!anchor || a.contains(anchor))) anchor = a;
+        }
+      }
+    }
+    return props.size && anchor ? { anchor, props: [...props] } : null;
+  }
+  const HOVER_PROPS = {
+    'color': 'Text color', 'background-color': 'Fill', 'background-image': 'Fill image',
+    'border-top-color': 'Stroke', 'border-right-color': 'Stroke', 'border-bottom-color': 'Stroke', 'border-left-color': 'Stroke',
+    'border-top-width': 'Stroke weight', 'outline-color': 'Outline', 'fill': 'Fill', 'stroke': 'Stroke',
+    'box-shadow': 'Shadow', 'text-shadow': 'Text shadow', 'opacity': 'Opacity', 'transform': 'Transform', 'scale': 'Scale', 'translate': 'Move', 'rotate': 'Rotate',
+    'filter': 'Filter', 'backdrop-filter': 'Background blur', 'text-decoration-line': 'Underline', 'text-decoration-color': 'Underline color',
+    'border-top-left-radius': 'Radius', 'font-weight': 'Weight', 'letter-spacing': 'Letter spacing',
+  };
+  const COLOR_PROPS = /color$|^fill$|^stroke$/;
+  const hoverCache = new WeakMap();
+  /** Default values via a hidden, un-hovered copy of the hover anchor placed next to it. */
+  function defaultValues(el, anchor, props) {
+    if (!anchor.parentNode || anchor.getElementsByTagName('*').length > 800) return null;
+    const path = []; let n = el;
+    while (n !== anchor) { const p = n.parentElement; if (!p) return null; path.unshift([...p.children].indexOf(n)); n = p; }
+    const ar = anchor.getBoundingClientRect();
+    const c = anchor.cloneNode(true);
+    for (const [k, v] of [['position', 'absolute'], ['visibility', 'hidden'], ['pointer-events', 'none'], ['left', '-99999px'], ['top', '0'], ['width', ar.width + 'px'], ['height', ar.height + 'px'], ['transition', 'none']]) c.style.setProperty(k, v, 'important');
+    for (const d of c.querySelectorAll('*')) d.style.setProperty('transition', 'none', 'important');
+    anchor.parentNode.insertBefore(c, anchor.nextSibling);
+    try {
+      let t = c; for (const i of path) { t = t.children[i]; if (!t) return null; }
+      const cs = getComputedStyle(t); const out = {};
+      for (const p of props) out[p] = cs.getPropertyValue(p);
+      return out;
+    } finally { c.remove(); }
+  }
+  let lastHover = { el: null, dirty: false, res: null };
+  const waiting = new WeakSet();
+  function hoverDiff(el) {
+    if (pinned) return hoverCache.get(el) || null; // while pinned the mouse may be off the element: use what we saw
+    if (lastHover.el === el && !lastHover.dirty) return lastHover.res; // measured once per hovered element
+    const res = measureHover(el);
+    lastHover = { el, dirty: false, res };
+    return res;
+  }
+  function measureHover(el) {
+    const m = hoverMatch(el); if (!m) { hoverCache.delete(el); return null; }
+    const props = m.props.filter((p) => HOVER_PROPS[p]);
+    if (!props.length) return null;
+    const before = defaultValues(el, m.anchor, props); if (!before) return null;
+    const cs = getComputedStyle(el); const rows = []; const seen = new Set();
+    for (const p of props) {
+      const a = before[p], b = cs.getPropertyValue(p);
+      if (a === b || seen.has(HOVER_PROPS[p])) continue;
+      seen.add(HOVER_PROPS[p]); rows.push({ name: HOVER_PROPS[p], prop: p, a, b });
+    }
+    // Wait for hover transitions to finish, then re-read the final values.
+    const anims = el.getAnimations ? el.getAnimations() : [];
+    if (anims.length && !waiting.has(el)) {
+      waiting.add(el);
+      Promise.all(anims.map((x) => x.finished.catch(() => {}))).then(() => { waiting.delete(el); if (lastHover.el === el) lastHover.dirty = true; schedule(); });
+    }
+    const res = rows.length ? { rows, anchor: m.anchor } : null;
+    if (res) hoverCache.set(el, res); else hoverCache.delete(el);
+    return res;
+  }
+  function chip(prop, value) {
+    const c = h('span', 'hvc');
+    if (COLOR_PROPS.test(prop)) {
+      const col = parseColor(value);
+      if (col) { const sw = h('span', 'sw'); const i = h('span', 'swi'); i.style.background = rgbaCss(col); sw.append(i); c.append(sw, h('span', null, hex(col) + (col.a < 1 ? ' ' + alphaPct(col) : ''))); return copyable(c, hexCopy(col)); }
+    }
+    let txt = value;
+    if (/px$/.test(value) && !/\s/.test(value)) txt = len(num(value));
+    else if (prop === 'opacity') txt = pct(value);
+    else if (prop === 'box-shadow' || prop === 'text-shadow') { const s = parseShadowList(value)[0]; txt = s ? fxSummary(s) : 'None'; }
+    else if (value === 'none') txt = 'None';
+    c.append(h('span', null, txt.length > 28 ? txt.slice(0, 27) + '…' : txt));
+    return copyable(c, value);
+  }
+  function hoverSection(el) {
+    const d = hoverDiff(el); if (!d) return null;
+    const s = section('Hover state', d.anchor === el ? ':hover' : ':hover on ' + d.anchor.tagName.toLowerCase());
+    for (const r of d.rows) {
+      const row = h('div', 'hvr'); row.append(h('span', 'pl', r.name));
+      const vals = h('div', 'hvv'); vals.append(chip(r.prop, r.a), h('span', 'arr', '→'), chip(r.prop, r.b)); row.append(vals);
+      s.append(row);
+    }
+    s.append(label('Default  →  on hover'));
+    return s;
   }
 
   // ---- typography
@@ -681,10 +956,20 @@
     if (sm) { const x = h('div', 'pr'); const lab = h('span', 'pl', 'Corner smoothing'); x.append(lab, copyable(h('span', 'badge', sm), sm)); ap.append(x); }
     if (ap.children.length > 1) t.push(ap);
 
-    const fills = fillsOf(el, cs);
+    const own = ownImages(el, cs);
+    const fills = [...own.map(imageRow), ...fillsOf(el, cs)];
     if (fills.length) { const f = section('Fill', fills.length > 1 ? fills.length + ' layers' : ''); f.append(...fills); t.push(f); }
     const sk = strokesSection(el, cs); if (sk) t.push(sk);
     const fx = effectsSection(el, cs, false); if (fx) t.push(fx);
+    const hv = hoverSection(hovered); if (hv) t.push(hv);
+    if (pinned) {
+      const ownKeys = new Set(own.map((o) => o.url || o.node));
+      const inside = innerImages(el).filter((o) => !ownKeys.has(o.url || o.node));
+      if (inside.length) { const s = section('Images inside', String(inside.length)); s.append(...inside.map(imageRow)); t.push(s); }
+    } else {
+      const n = countInnerImages(el);
+      if (n) { const s = section('Images inside', String(n)); s.append(h('div', 'lb', 'Click to pin, then copy them at original size')); t.push(s); }
+    }
     t.push(divider(), footer());
     return t;
   }
@@ -723,6 +1008,7 @@
     if (num(cs.opacity) < 1) f.append(prop('Layer opacity', pct(cs.opacity)));
     t.push(f);
     const fx = effectsSection(el, cs, true); if (fx) t.push(fx);
+    const hv = hoverSection(el); if (hv) t.push(hv);
     t.push(divider(), footer());
     return t;
   }
@@ -765,7 +1051,7 @@
   }
 
   function build(info) {
-    layer.replaceChildren(); tip.replaceChildren(); used = new Set(); dotted = new Set();
+    layer.replaceChildren(); tip.replaceChildren(); used = new Set(); dotted = new Set(); imgItems = [];
     if (info.kind === 'text') return info.node.isConnected ? renderText(info) : null;
     if (info.kind === 'gutter' || info.kind === 'section') return info.container.isConnected ? renderSpacing(info) : null;
     return info.el.isConnected ? renderElement(info.el) : null;
@@ -871,6 +1157,8 @@
   }
   function onTipClick(e) {
     e.preventDefault(); e.stopPropagation();
+    const a = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (a) { a.classList.add('done'); setTimeout(() => a.classList.remove('done'), 700); imageAction(a.dataset.act, imgItems[+a.dataset.i]); return; }
     const t = e.target.closest ? e.target.closest('[data-copy]') : null;
     if (!t) return;
     t.classList.add('done'); setTimeout(() => t.classList.remove('done'), 700);
@@ -943,6 +1231,16 @@
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:#B3B3B3;font-size:10px;line-height:14px}.li{display:flex;align-items:center}
 .ft{display:flex;justify-content:space-between;color:#7A7A7A;font-size:10px;line-height:14px;white-space:nowrap}.pin{color:#0D99FF}
 .gh{display:flex;align-items:center;gap:6px}.gh .tt{flex:1}.dot{width:8px;height:8px;border-radius:2px}
+.hvr{display:flex;flex-direction:column;gap:4px}
+.hvv{display:flex;align-items:center;gap:6px}.hvv .arr{color:#7A7A7A;flex:none}
+.hvc{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;background:#2C2C2C;border-radius:5px;font-weight:500;white-space:nowrap;overflow:hidden}
+.hvc>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.imr{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px;background:#2C2C2C;border-radius:6px}
+.th{width:28px;height:28px;border-radius:4px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:#B3B3B3;background:conic-gradient(#3a3a3a 25%,#2a2a2a 0 50%,#3a3a3a 0 75%,#2a2a2a 0) 0 0/8px 8px}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.imi{flex:1;min-width:0;display:flex;flex-direction:column}.ims{color:#7A7A7A;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:4px;opacity:.5}
+.pinned .ib{opacity:1;cursor:pointer}.pinned .ib:hover{background:#383838}.ib.done{box-shadow:inset 0 0 0 1px #14AE5C}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:80vw;background:#1E1E1E;border:1px solid #3A3A3A;border-radius:8px;padding:8px 12px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
   function on() {
@@ -993,6 +1291,8 @@
     });
   } else {
     on(); // local demo page only
-    globalThis.__bloopyTest = (x, y) => { mx = x; my = y; update(); }; // lets tests run without animation frames
+    globalThis.__bloopyTest = (x, y, pin) => { mx = x; my = y; if (pin) { pinned = false; update(); pinned = true; render(cur); } else { pinned = false; update(); } }; // tests without animation frames
+    globalThis.__bloopyImages = () => imgItems.map((i) => ({ kind: i.kind, url: i.url, w: i.w, h: i.h }));
+    globalThis.__bloopyPng = async (i) => { const b = await pngBlob(imgItems[i]); return { type: b.type, size: b.size, w: imgItems[i].w, h: imgItems[i].h }; };
   }
 })();
