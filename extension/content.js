@@ -713,14 +713,14 @@
     const c = h('span', 'hvc');
     if (COLOR_PROPS.test(prop)) {
       const col = parseColor(value);
-      if (col) { const sw = h('span', 'sw'); const i = h('span', 'swi'); i.style.background = rgbaCss(col); sw.append(i); c.append(sw, h('span', null, hex(col) + (col.a < 1 ? ' ' + alphaPct(col) : ''))); return copyable(c, hexCopy(col)); }
+      if (col) { const sw = h('span', 'sw'); const i = h('span', 'swi'); i.style.background = rgbaCss(col); sw.append(i); c.append(sw, h('span', 'hvt', hex(col) + (col.a < 1 ? ' ' + alphaPct(col) : '')), ICON.copy()); return copyable(c, hexCopy(col)); }
     }
     let txt = value;
     if (/px$/.test(value) && !/\s/.test(value)) txt = len(num(value));
     else if (prop === 'opacity') txt = pct(value);
     else if (prop === 'box-shadow' || prop === 'text-shadow') { const s = parseShadowList(value)[0]; txt = s ? fxSummary(s) : 'None'; }
     else if (value === 'none') txt = 'None';
-    c.append(h('span', null, txt.length > 28 ? txt.slice(0, 27) + '…' : txt));
+    c.append(h('span', 'hvt', txt.length > 28 ? txt.slice(0, 27) + '…' : txt), ICON.copy());
     return copyable(c, value);
   }
   function hoverSection(el) {
@@ -1234,7 +1234,7 @@
 .hvr{display:flex;flex-direction:column;gap:4px}
 .hvv{display:flex;align-items:center;gap:6px}.hvv .arr{color:#7A7A7A;flex:none}
 .hvc{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;background:#2C2C2C;border-radius:5px;font-weight:500;white-space:nowrap;overflow:hidden}
-.hvc>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.hvc .hvt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.hvc .ci{opacity:.35}
 .imr{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px;background:#2C2C2C;border-radius:6px}
 .th{width:28px;height:28px;border-radius:4px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:#B3B3B3;background:conic-gradient(#3a3a3a 25%,#2a2a2a 0 50%,#3a3a3a 0 75%,#2a2a2a 0) 0 0/8px 8px}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
