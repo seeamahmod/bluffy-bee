@@ -203,7 +203,7 @@
   function sizeNode(w, hh) {
     const s = h('span', 'sz');
     s.append(h('span', 'k', 'W'), h('span', null, len(w)), h('span', 'k k2', 'H'), h('span', null, len(hh)));
-    return copyable(s, `${r2(w)} × ${r2(hh)}`);
+    return s; // view only: W and H are copied from the Layout fields
   }
   function footer(short) {
     const wrap = h('div', 'ftw');
