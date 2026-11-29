@@ -1023,11 +1023,15 @@
     const w = num(cs.fontWeight) || 400; const wName = weightName(w) + (cs.fontStyle === 'italic' ? ' Italic' : '');
     ty.append(valueBox(family(cs), '', family(cs)));
     ty.append(row(valueBox(wName, String(w), `${wName} (${w})`), valueBox(len(num(cs.fontSize)), '')));
-    const ls = letterSpacingPct(cs);
-    ty.append(ls ? row(label('Line height'), label('Letter spacing')) : label('Line height'));
-    ty.append(row(field('A↕', cs.lineHeight === 'normal' ? 'Auto' : len(num(cs.lineHeight))), ls ? field('|A|', ls) : spacer()));
-    const ps = paragraphSpacing(el, cs);
-    if (nz(ps)) ty.append(label('Paragraph spacing'), row(field('¶', len(ps)), spacer()));
+    // Spacing values that exist, laid out two per row (label above each field)
+    const ls = letterSpacingPct(cs), ps = paragraphSpacing(el, cs);
+    const metrics = [['Line height', field('A↕', cs.lineHeight === 'normal' ? 'Auto' : len(num(cs.lineHeight)))]];
+    if (ls) metrics.push(['Letter spacing', field('|A|', ls)]);
+    if (nz(ps)) metrics.push(['Paragraph spacing', field('¶', len(ps))]);
+    for (let i = 0; i < metrics.length; i += 2) {
+      const pair = metrics.slice(i, i + 2);
+      ty.append(row(...pair.map(([l]) => label(l))), row(...pair.map(([, f]) => f)));
+    }
     const hi = hAlignIdx(cs), vi = vAlignIdx(el, cs);
     ty.append(label('Alignment'), row(seg(hi === 3 ? H_ALIGN : H_ALIGN.slice(0, 3), hi, H_NAMES), seg(V_ALIGN, vi, V_NAMES)));
     t.push(ty);
