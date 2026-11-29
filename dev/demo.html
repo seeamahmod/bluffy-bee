@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloopy Size — demo page</title>
+<style>
+  body{margin:0;background:#000;color:#E7E9EA;font:15px/20px system-ui,-apple-system,"Segoe UI",sans-serif}
+  .col{width:600px;margin:0 auto;border-left:1px solid #2F3336;border-right:1px solid #2F3336;min-height:100vh}
+  .tabs{display:flex;height:52px;border-bottom:1px solid #2F3336}
+  .tabs div{flex:1;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .post{display:flex;gap:12px;padding:14px 16px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:#2E3A22;flex:none}
+  .content{flex:1;display:flex;flex-direction:column;gap:10px}
+  .name{font-weight:700}
+  .handle{color:#71767B}
+  .media-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:16px;border-radius:16px;background:#22303C;border:1px solid #2F3336;box-shadow:0 4px 12px rgba(0,0,0,.25);corner-shape:squircle}
+  .tile{height:96px;border-radius:12px;background:#5B7FA6}
+  .glass{margin-top:6px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.08);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.4);letter-spacing:-0.2px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  .uneven{margin:8px 24px 0 4px;padding:6px 12px 10px 20px;border:2px dashed #9747FF;color:#B48CFF}
+</style>
+</head>
+<body>
+  <div class="col">
+    <div class="tabs"><div>For you</div><div style="color:#71767B">Following</div></div>
+    <article class="post">
+      <div class="avatar"></div>
+      <div class="content">
+        <div><span class="name">Iconify Studio</span> <span class="handle">@iconify_studio · 3h</span></div>
+        <div>AI icons</div>
+        <div class="media-grid">
+          <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div>
+          <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div>
+        </div>
+        <p style="margin:0">4,000+ glyphs across five styles, now with AI-assisted search that finds the right icon from a plain description.</p>
+        <div class="glass">Glass card with a background blur and inner + drop shadow — truncated text that goes on and on</div>
+        <div class="uneven">Uneven margins and padding</div>
+      </div>
+    </article>
+  </div>
+  <div style="display:flex;gap:24px;padding:40px;background:#fff">
+    <div class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px;background:#FBF9F9;color:#453030;text-align:center">
+      <div style="width:64px;height:48px;background:#C9B8B4;border-radius:8px"></div>
+      <div><div style="font-size:24px;line-height:32px">Global delivery</div><div>Free shipping on orders over $500</div></div>
+    </div>
+    <div style="flex:1;padding:24px;background:#FBF9F9;color:#453030">Secure payments</div>
+  </div>
+  <section class="firm" style="background:#FAFAFA;padding:120px 0">
+    <div class="container-x" style="box-sizing:border-box;max-width:1440px;margin:0 auto;padding:0 60px;display:flex;gap:48px">
+      <div style="flex:1;height:300px;background:#eee"></div><div style="flex:1;height:300px;background:#ccc;border-radius:24px"></div>
+    </div>
+  </section>
+  <section class="hero" style="background:#fff;padding:120px 0">
+    <div style="max-width:600px;margin:0 auto;height:200px;background:#F3ECEA;color:#453030;display:flex;align-items:center;justify-content:center;font-size:32px">Centred container (margin: auto)</div>
+  </section>
+  <script src="../extension/content.js"></script>
+</body>
+</html>
