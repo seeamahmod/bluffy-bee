@@ -26,17 +26,13 @@ The tooltip only lists properties that actually exist — no `0px` radius, no `1
 - **Gutters & section gaps** — hover the space between items; distances to the container are drawn on all four sides.
 - **Effects** — drop / inner shadow, layer / background blur, plus glass, noise and texture when detectable.
 - **Hover state** — when the site changes something on hover (fill, text colour, stroke, shadow, opacity, transform…), the tooltip shows *default → hover* side by side. Also works when a parent's hover changes a child (e.g. a card hover recolouring its title). Nothing is shown when hover changes nothing.
-- **Images** — an element's own image (`<img>`, CSS background, video poster, inline SVG, canvas) appears in Fill with a thumbnail, format and real pixel size. Pin an element to list the images inside it too.
+- **Images** — an element's own image (`<img>`, CSS background, video poster, canvas) appears in Fill with a thumbnail, format and real pixel size. Pin an element to list the images inside it too. Only raster images are listed (JPG, PNG, WebP, GIF, AVIF); SVG icons are skipped.
 
 ## Copying values
 
 **Click** to pin the tooltip, then click any value or colour to copy it (colours copy as `#RRGGBB`, or `#RRGGBBAA` when transparent). Press **C** to copy all of it as CSS. **Esc** unpins, then exits.
 
-Every image row has three buttons:
-
-- **Copy image** — takes the largest version the site offers (from `srcset` / `image-set`) and copies it at its original pixel size. PNG originals are copied byte-for-byte; other formats are copied as lossless PNG (the only image type the clipboard accepts). Inline and `.svg` images copy as SVG code, which pastes into Figma as editable vectors.
-- **Copy link** — the URL of the original file.
-- **Open original** — opens the original file in a new tab, in its own format.
+Click an image row (or its blue button) to **copy the image straight to the clipboard** — ready to paste into Figma. It takes the largest version the site offers (from `srcset` / `image-set`) at its original pixel size. PNG originals are copied byte-for-byte; JPG, WebP, AVIF and others are copied as lossless PNG (the only image type the clipboard accepts). The second button **opens the original** file in a new tab.
 
 Some sites don't allow other pages to read their images. Copy image can't work there without permission to read every site, which Bloopy Size deliberately doesn't ask for — use **Open original** instead.
 

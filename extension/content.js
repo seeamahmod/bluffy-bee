@@ -166,9 +166,9 @@
     const d = h('div', 'dd'); d.append(h('span', 'v', value), h('span', 'm', meta || ''), ICON.copy());
     return copyable(d, copy == null ? value : copy);
   }
-  const row = (...kids) => { const r = h('div', 'row'); r.append(...kids); return r; };
+  const row = (...kids) => { const r = h('div', 'row'); r.append(...kids.filter(Boolean)); return r; };
   const label = (t, color) => { const l = h('div', 'lb'); if (color) { dotted.add(color); const d = h('span', 'ld'); d.style.background = color; l.append(d); } l.append(t); return l; };
-  const spacer = () => h('div', 'sp');
+  const spacer = () => null; // a lone field spans the full row (no empty placeholder box)
   function prop(l, v, color, copy) {
     const r = h('div', 'pr'); const lab = h('span', 'pl');
     if (color) { dotted.add(color); const d = h('span', 'ld'); d.style.background = color; lab.append(d); }
@@ -365,6 +365,8 @@
     const ext = (url.split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1];
     return ext ? ext.replace('jpeg', 'jpg').toUpperCase() : 'IMAGE';
   }
+  // Only raster images (JPG, PNG, WebP, GIF, AVIF…). SVG icons are skipped.
+  const isSvgUrl = (u) => /\.svg(\?|#|$)|^data:image\/svg/i.test(u);
   /** Images that belong to this element itself (Figma: image fills). */
   function ownImages(el, cs) {
     const out = [];
@@ -373,25 +375,22 @@
       let url = bestFromSrcset(el.srcset, el.baseURI);
       if (pic) for (const s of pic.querySelectorAll('source[srcset]')) { const u = bestFromSrcset(s.srcset, el.baseURI); if (u && !url) url = u; }
       url = url || absUrl(el.currentSrc || el.src);
-      if (url) out.push({ kind: /\.svg(\?|#|$)|^data:image\/svg/i.test(url) ? 'svgurl' : 'img', url, node: el, w: url === el.currentSrc ? el.naturalWidth : 0, h: url === el.currentSrc ? el.naturalHeight : 0 });
+      if (url && !isSvgUrl(url)) out.push({ kind: 'img', url, node: el, w: url === el.currentSrc ? el.naturalWidth : 0, h: url === el.currentSrc ? el.naturalHeight : 0 });
     } else if (el.tagName === 'VIDEO' && el.poster) {
-      const url = absUrl(el.poster); if (url) out.push({ kind: 'img', url, node: el });
+      const url = absUrl(el.poster); if (url && !isSvgUrl(url)) out.push({ kind: 'img', url, node: el });
     } else if (el.tagName === 'CANVAS') {
       out.push({ kind: 'canvas', node: el, w: el.width, h: el.height });
-    } else if (el instanceof SVGElement) {
-      const svgRoot = el.ownerSVGElement || el; out.push({ kind: 'svg', node: svgRoot, w: Math.round(svgRoot.getBoundingClientRect().width), h: Math.round(svgRoot.getBoundingClientRect().height) });
     }
     const bi = cs.backgroundImage;
-    if (bi && bi !== 'none') for (const layer of splitTop(bi)) for (const url of urlsFromLayer(layer)) out.push({ kind: /\.svg(\?|#|$)|^data:image\/svg/i.test(url) ? 'svgurl' : 'img', url, node: el });
+    if (bi && bi !== 'none') for (const layer of splitTop(bi)) for (const url of urlsFromLayer(layer)) if (!isSvgUrl(url)) out.push({ kind: 'img', url, node: el });
     return out;
   }
   /** Images inside an element (only gathered when pinned, to keep hovering fast). */
   function innerImages(el) {
     const out = [], seen = new Set();
     const vis = (n) => { const r = n.getBoundingClientRect(); return r.width > 4 && r.height > 4; };
-    for (const n of el.querySelectorAll('img, video[poster], canvas, svg')) {
+    for (const n of el.querySelectorAll('img, video[poster], canvas')) {
       if (out.length >= 8) break;
-      if (n instanceof SVGElement && n.ownerSVGElement) continue;
       if (!vis(n)) continue;
       for (const it of ownImages(n, getComputedStyle(n))) { const key = it.url || it.node; if (!seen.has(key)) { seen.add(key); out.push(it); } }
     }
@@ -400,11 +399,11 @@
       if (out.length >= 8 || ++scanned > 400) break;
       const bi = getComputedStyle(n).backgroundImage;
       if (!bi || bi === 'none' || !/url\(/.test(bi) || !vis(n)) continue;
-      for (const layer of splitTop(bi)) for (const url of urlsFromLayer(layer)) if (!seen.has(url)) { seen.add(url); out.push({ kind: /\.svg(\?|#|$)/i.test(url) ? 'svgurl' : 'img', url, node: n }); }
+      for (const layer of splitTop(bi)) for (const url of urlsFromLayer(layer)) if (!isSvgUrl(url) && !seen.has(url)) { seen.add(url); out.push({ kind: 'img', url, node: n }); }
     }
     return out;
   }
-  const countInnerImages = (el) => el.querySelectorAll('img, video[poster], canvas, svg:not(svg svg)').length;
+  const countInnerImages = (el) => [...el.querySelectorAll('img, video[poster], canvas')].filter((n) => !isSvgUrl(n.currentSrc || n.src || n.poster || '')).length;
   function probeSize(item, textNode) {
     if (item.w && item.h) return;
     if (!item.url) return;
@@ -416,7 +415,7 @@
     im.src = item.url;
   }
   const ACT_ICON = {
-    copy: () => ICON.copy(),
+    copy: () => svg([['rect', { x: 5.5, y: 5.5, width: 7.5, height: 8, rx: 1.5, ...st('#FFFFFF') }], P('M10.5 3.5V3a1 1 0 00-1-1h-5a1.5 1.5 0 00-1.5 1.5v5.5a1 1 0 001 1h.5', '#FFFFFF')]),
     link: () => svg([P('M6.8 9.2a2.6 2.6 0 003.7 0l2-2a2.6 2.6 0 00-3.7-3.7l-.6.6', '#B3B3B3'), P('M9.2 6.8a2.6 2.6 0 00-3.7 0l-2 2a2.6 2.6 0 003.7 3.7l.6-.6', '#B3B3B3')]),
     open: () => svg([P('M9 3h4v4M13 3L7.5 8.5', '#B3B3B3'), P('M11.5 9.5V12a1 1 0 01-1 1H4a1 1 0 01-1-1V5.5a1 1 0 011-1h2.5', '#B3B3B3')]),
   };
@@ -434,8 +433,9 @@
     info.append(top, h('span', 'ims', item.url && item.url.startsWith('data:') ? 'Embedded image' : name));
     r.append(th, info);
     const btn = (act, title) => { const b = h('span', 'ib'); b.dataset.act = act; b.dataset.i = String(i); b.title = title; b.append(ACT_ICON[act === 'img-copy' ? 'copy' : act === 'img-link' ? 'link' : 'open']()); return b; };
-    r.append(btn('img-copy', item.kind === 'svg' || item.kind === 'svgurl' ? 'Copy SVG code' : 'Copy image (original size)'));
-    if (item.url && !item.url.startsWith('blob:')) r.append(btn('img-link', 'Copy image link'));
+    r.dataset.act = 'img-copy'; r.dataset.i = String(i); // the whole row copies the image
+    const cp = btn('img-copy', item.kind === 'svg' || item.kind === 'svgurl' ? 'Copy SVG' : 'Copy image to clipboard (original size)');
+    cp.classList.add('primary'); r.append(cp);
     if (item.url && /^https?:/i.test(item.url)) r.append(btn('img-open', 'Open original'));
     probeSize(item, top);
     return r;
@@ -1208,7 +1208,7 @@
 .f,.dd,.cr{display:flex;align-items:center;height:24px;background:#2C2C2C;border-radius:5px;min-width:0}
 .f{gap:6px;padding:0 6px 0 8px}.p{color:#7A7A7A;flex:none;display:flex;align-items:center}
 .v{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dd{gap:4px;padding:0 6px 0 8px}.dd .m{color:#7A7A7A;flex:none}
+.dd{gap:4px;padding:0 6px 0 8px}.dd .m{color:#7A7A7A;flex:none;margin-right:4px}
 .cr{gap:8px;padding:0 6px 0 6px}.op{color:#B3B3B3;flex:none}
 .sw{position:relative;width:14px;height:14px;border-radius:3px;flex:none;overflow:hidden;background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/6px 6px}
 .swi{position:absolute;inset:0;background-size:cover}.sw::after{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
@@ -1221,13 +1221,13 @@
 .fxc{display:flex;align-items:center;gap:6px;height:24px;padding:0 6px;background:#2C2C2C;border-radius:5px;font-weight:500}.fxc .n{flex:1}
 .fxd{display:flex;flex-direction:column;gap:6px;padding-left:8px;border-left:1px solid #3A3A3A}
 .ci{flex:none;opacity:0;width:14px;height:14px}
-.dd .ci,.cr .ci,.fxc .ci{opacity:.75}
+.pinned .ci{opacity:.35}
 .pinned .cp{cursor:pointer}
 .pinned .cp:hover{background-color:#383838}
 .pinned .pr.cp:hover,.pinned .sz.cp:hover,.pinned .sel.cp:hover{background-color:transparent}
 .pinned .cp:hover .ci{opacity:1}
 .pinned .pr.cp:hover .pv,.pinned .sel.cp:hover,.pinned .sz.cp:hover{color:#0D99FF}
-.pinned .f .ci,.pinned .pr .ci{opacity:.35}
+
 .cp.done{box-shadow:inset 0 0 0 1px #14AE5C}
 .ftw{display:flex;flex-direction:column;gap:8px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:#B3B3B3;font-size:10px;line-height:14px}.li{display:flex;align-items:center}
@@ -1236,13 +1236,14 @@
 .hvr{display:flex;flex-direction:column;gap:4px}
 .hvv{display:flex;align-items:center;gap:6px}.hvv .arr{color:#7A7A7A;flex:none}
 .hvc{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;background:#2C2C2C;border-radius:5px;font-weight:500;white-space:nowrap;overflow:hidden}
-.hvc .hvt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.hvc .ci{opacity:.35}
+.hvc .hvt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pinned .imr{cursor:pointer}.pinned .imr:hover{background:#333}
 .imr{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px;background:#2C2C2C;border-radius:6px}
 .th{width:28px;height:28px;border-radius:4px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:#B3B3B3;background:conic-gradient(#3a3a3a 25%,#2a2a2a 0 50%,#3a3a3a 0 75%,#2a2a2a 0) 0 0/8px 8px}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .imi{flex:1;min-width:0;display:flex;flex-direction:column}.ims{color:#7A7A7A;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ib{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:4px;opacity:.5}
-.pinned .ib{opacity:1;cursor:pointer}.pinned .ib:hover{background:#383838}.ib.done{box-shadow:inset 0 0 0 1px #14AE5C}
+.ib.primary{background:#0D99FF;opacity:.5}.pinned .ib{opacity:1;cursor:pointer}.pinned .ib:hover{background:#383838}.pinned .ib.primary:hover{background:#0B85DE}.ib.done{box-shadow:inset 0 0 0 1px #14AE5C}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:80vw;background:#1E1E1E;border:1px solid #3A3A3A;border-radius:8px;padding:8px 12px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
   function on() {
