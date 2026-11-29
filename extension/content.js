@@ -530,8 +530,8 @@
       if (c) sec.append(colorRow(c));
       const uniform = live.every(Boolean) && allEqual(w);
       const weight = uniform ? len(w[i]) : w.map((v, k) => (live[k] ? r2(v) : 0)).join(' · ') + 'px';
-      sec.append(row(field('≡', weight), field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
-      if (!uniform) sec.append(label('Weight per side: top · right · bottom · left'));
+      if (uniform) sec.append(row(field('≡', weight), field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
+      else sec.append(label('Weight per side: top · right · bottom · left'), row(field('≡', weight)), row(field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
       any = true;
     }
     const ow = num(cs.outlineWidth);
@@ -1219,8 +1219,8 @@
 .mh::before,.mh::after{content:"";position:absolute;top:-4px;width:1px;height:9px;background:${C.distance}}.mh::before{left:0}.mh::after{right:0}
 .mv{position:fixed;width:1px;background:${C.distance}}
 .mv::before,.mv::after{content:"";position:absolute;left:-4px;height:1px;width:9px;background:${C.distance}}.mv::before{top:0}.mv::after{bottom:0}
-.tip{position:fixed;width:296px;max-height:calc(100vh - 16px);overflow:hidden;background:#1E1E1E;border:1px solid #3A3A3A;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
-.tip.small{width:236px;gap:8px;padding:10px 12px}
+.tip{position:fixed;width:336px;max-height:calc(100vh - 16px);overflow:hidden;background:#1E1E1E;border:1px solid #3A3A3A;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
+.tip.small{width:264px;gap:8px;padding:10px 12px}
 .tip.pinned{pointer-events:auto;border-color:#0D99FF;overflow:auto}
 .tip[hidden],.toast[hidden]{display:none}
 .hd{display:flex;align-items:center;gap:6px;min-width:0}
