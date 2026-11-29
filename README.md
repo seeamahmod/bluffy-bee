@@ -34,7 +34,7 @@ The tooltip only lists properties that actually exist — no `0px` radius, no `1
 
 Click an image row (or its blue button) to **copy the image straight to the clipboard** — ready to paste into Figma. It takes the largest version the site offers (from `srcset` / `image-set`) at its original pixel size. PNG originals are copied byte-for-byte; JPG, WebP, AVIF and others are copied as lossless PNG (the only image type the clipboard accepts). The second button **opens the original** file in a new tab.
 
-Some sites don't allow other pages to read their images. Copy image can't work there without permission to read every site, which Bloopy Size deliberately doesn't ask for — use **Open original** instead.
+Some sites (Facebook, many CDNs) don't let other pages read their images. The first time you copy from one, Bloopy Size shows **Allow image copying**. Click it, approve once, and Copy image then works everywhere — like Chrome's own “Copy image”. This is an *optional* permission: it's never requested up front, the image is only read when you click copy, nothing is sent anywhere, and you can turn it off any time in `chrome://extensions` → Bloopy Size → Site access.
 
 ## Install (developer mode)
 
@@ -44,7 +44,7 @@ Some sites don't allow other pages to read their images. Copy image can't work t
 
 ## Security & weight
 
-- Manifest V3 with only `activeTab` + `scripting`. **No host permissions** — it can only touch a tab after you click the bee or press the shortcut.
+- Manifest V3 with only `activeTab` + `scripting`. **No host permissions** by default — it can only touch a tab after you click the bee or press the shortcut. The one optional permission (reading images on other sites) is only requested when you ask to copy a blocked image.
 - No network requests, no storage, no analytics, no remote code, no `eval`. Strict extension-page CSP.
 - The overlay lives in a **closed** Shadow DOM. Page data is written with `textContent` only — nothing from the page is parsed as HTML.
 - Page clicks are blocked only while inspecting, so nothing gets clicked by accident.

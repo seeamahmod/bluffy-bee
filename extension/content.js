@@ -451,11 +451,24 @@
     return res.text();
   }
   /** Original pixels as PNG (the only image type the clipboard takes). PNG originals are copied byte-for-byte. */
+  /** Image bytes: straight from the page when the site allows it, otherwise through the extension (optional permission). */
+  async function imageBytes(item) {
+    try {
+      const res = await fetch(item.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
+      if (res.ok) return await res.blob();
+    } catch { /* site blocks cross-origin reads */ }
+    if (!EXT || !/^https?:/i.test(item.url)) throw new Error('blocked');
+    const r = await chrome.runtime.sendMessage({ type: 'bloopy:fetch-image', url: item.url });
+    if (r && r.ok) {
+      const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: r.type });
+    }
+    const err = new Error('blocked'); err.needPermission = !!(r && r.needPermission); throw err;
+  }
   async function pngBlob(item) {
     if (item.kind === 'canvas') return new Promise((res, rej) => item.node.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'));
-    const res = await fetch(item.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
-    if (!res.ok) throw new Error('fetch');
-    const blob = await res.blob();
+    const blob = await imageBytes(item);
     const bmp = await createImageBitmap(blob);
     item.w = bmp.width; item.h = bmp.height;
     if (blob.type === 'image/png') { bmp.close(); return blob; }
@@ -476,9 +489,14 @@
       return;
     }
     showToast('Copying image…');
-    navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob(item) })])
+    let needPermission = false;
+    const png = pngBlob(item).catch((e) => { needPermission = !!(e && e.needPermission); throw e; });
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
       .then(() => showToast(`Copied image · ${item.w} × ${item.h} at original size`))
-      .catch(() => showToast(/^https?:/i.test(item.url || '') ? 'This site blocks copying its images — use Open original' : 'Could not copy this image'));
+      .catch(() => {
+        if (needPermission) askImagePermission();
+        else showToast(/^https?:/i.test(item.url || '') ? 'Could not copy this image — use Open original' : 'Could not copy this image');
+      });
   }
 
   function fillsOf(el, cs) {
@@ -1134,7 +1152,18 @@
     const ok = await writeClipboard(txt);
     showToast(ok ? 'Copied ' + (what || txt) : 'This page blocked copying');
   }
+  /** The site blocks image reads: offer the one-time optional permission (opens a small Bloopy Size window). */
+  function askImagePermission() {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.replaceChildren(h('span', null, 'This site blocks copying images.'));
+    const b = h('button', 'tbtn', 'Allow image copying');
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chrome.runtime.sendMessage({ type: 'bloopy:ask-image-permission' }).catch(() => {}); toast.hidden = true; toast.classList.remove('ask'); });
+    toast.append(b); toast.classList.add('ask'); toast.hidden = false;
+    toastTimer = setTimeout(() => { if (toast) { toast.hidden = true; toast.classList.remove('ask'); } }, 8000);
+  }
   function showToast(msg) {
+    if (toast) toast.classList.remove('ask');
     if (!toast) return;
     toast.textContent = msg.length > 60 ? msg.slice(0, 59) + '…' : msg; toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { if (toast) toast.hidden = true; }, 1400);
@@ -1220,8 +1249,8 @@
 .fx{display:flex;flex-direction:column;gap:6px}
 .fxc{display:flex;align-items:center;gap:6px;height:24px;padding:0 6px;background:#2C2C2C;border-radius:5px;font-weight:500}.fxc .n{flex:1}
 .fxd{display:flex;flex-direction:column;gap:6px;padding-left:8px;border-left:1px solid #3A3A3A}
-.ci{flex:none;opacity:0;width:14px;height:14px}
-.pinned .ci{opacity:.35}
+.ci{flex:none;opacity:.6;width:14px;height:14px}
+
 .pinned .cp{cursor:pointer}
 .pinned .cp:hover{background-color:#383838}
 .pinned .pr.cp:hover,.pinned .sz.cp:hover,.pinned .sel.cp:hover{background-color:transparent}
@@ -1244,6 +1273,7 @@
 .imi{flex:1;min-width:0;display:flex;flex-direction:column}.ims{color:#7A7A7A;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ib{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:4px;opacity:.5}
 .ib.primary{background:#0D99FF;opacity:.5}.pinned .ib{opacity:1;cursor:pointer}.pinned .ib:hover{background:#383838}.pinned .ib.primary:hover{background:#0B85DE}.ib.done{box-shadow:inset 0 0 0 1px #14AE5C}
+.toast.ask{pointer-events:auto;display:flex;align-items:center;gap:12px;overflow:visible}.tbtn{font:inherit;font-weight:600;border:0;border-radius:6px;padding:5px 10px;background:#0D99FF;color:#fff;cursor:pointer}.tbtn:hover{background:#0B85DE}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:80vw;background:#1E1E1E;border:1px solid #3A3A3A;border-radius:8px;padding:8px 12px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
   function on() {

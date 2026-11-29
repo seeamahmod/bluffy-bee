@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bloopy Size — allow image copying</title>
+  <link rel="stylesheet" href="permission.css">
+</head>
+<body>
+  <main>
+    <img src="icons/icon-48.png" width="40" height="40" alt="">
+    <h1>Copy images from any site</h1>
+    <p>This site doesn’t let other pages read its images, so Bloopy Size needs your OK to copy them — like Chrome’s own “Copy image”.</p>
+    <ul>
+      <li>Only reads an image when you click copy</li>
+      <li>Nothing is sent anywhere</li>
+      <li>Turn it off any time in chrome://extensions</li>
+    </ul>
+    <div class="actions">
+      <button id="no" class="ghost">Not now</button>
+      <button id="yes">Allow</button>
+    </div>
+    <p id="status" class="status" hidden></p>
+  </main>
+  <script src="permission.js"></script>
+</body>
+</html>
