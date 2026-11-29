@@ -1037,9 +1037,8 @@
     t.push(ty);
     const tb = section('Text box');
     if (trimmed(cs)) tb.append(prop('Vertical trim', 'Cap height to baseline', null, false));
-    tb.append(prop('Resizing / wrap', resizing(el, cs), null, false));
     const tr = truncate(cs); if (tr) tb.append(prop('Truncate text', tr, null, false));
-    t.push(tb);
+    if (tb.children.length > 1) t.push(tb); // only when trim or truncation is actually set
     const f = section('Fill');
     const c = parseColor(cs.color); if (c) f.append(colorRow(c));
     if (num(cs.opacity) < 1) f.append(prop('Layer opacity', pct(cs.opacity)));
