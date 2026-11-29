@@ -1057,12 +1057,12 @@
 
     const t = [];
     const kindName = g.kind === 'gutter' ? 'Gutter' : 'Section gap';
-    const hd = h('div', 'gh'); const dot = h('span', 'dot'); dot.style.background = C.gutter;
-    hd.append(dot, h('span', 'tt', kindName), h('span', 'tm', isFlex(cs) ? 'Auto layout' : isGrid(cs) ? 'Grid' : 'Block flow'));
+    const hd = h('div', 'gh');
+    hd.append(h('span', 'tt', kindName), h('span', 'tm', isFlex(cs) ? 'Auto layout' : isGrid(cs) ? 'Grid' : 'Block flow'));
     t.push(hd);
     t.push(prop(kindName, len(g.d), C.gutter));
     t.push(...spacingRows(around, 'Margin', C.distance));
-    if (g.kind === 'section') t.push(prop('Above', selector(a.el)), prop('Below', selector(b.el)));
+    if (g.kind === 'section') t.push(prop('Above', selector(a.el), null, false), prop('Below', selector(b.el), null, false));
     const am = axis === 'x' ? num(as.marginRight) : num(as.marginBottom);
     const bm = axis === 'x' ? num(bs.marginLeft) : num(bs.marginTop);
     if (nz(am)) t.push(prop(axis === 'x' ? 'Left item margin' : 'Above item margin', len(am), C.margin));
