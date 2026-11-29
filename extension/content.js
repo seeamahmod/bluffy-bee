@@ -587,8 +587,8 @@
   }
   function fxBlock(e) {
     if (compact) return prop(e.type, fxSummary(e), null, fxCss(e));
-    const b = h('div', 'fx'); const chip = copyable(h('div', 'fxc'), fxCss(e));
-    chip.append((ICON[e.type] || ICON['Drop shadow'])(), h('span', 'n', e.type), ICON.copy());
+    const b = h('div', 'fx'); const chip = h('div', 'fxc');
+    chip.append((ICON[e.type] || ICON['Drop shadow'])(), h('span', 'n', e.type));
     b.append(chip);
     const d = h('div', 'fxd');
     if (e.type === 'Drop shadow' || e.type === 'Inner shadow') {
