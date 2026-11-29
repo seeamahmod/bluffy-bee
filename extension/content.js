@@ -197,7 +197,8 @@
   function seg(icons, activeIdx, names) {
     const g = h('div', 'seg');
     icons.forEach((mk, i) => { const b = h('span', i === activeIdx ? 'on' : ''); b.append(mk(i === activeIdx ? '#FFFFFF' : '#7A7A7A')); g.append(b); });
-    return copyable(g, names[activeIdx]);
+    g.title = names[activeIdx]; // view only: alignment is shown, not copied
+    return g;
   }
   function sizeNode(w, hh) {
     const s = h('span', 'sz');
