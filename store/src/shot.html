@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bluffy Bee — store image</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;overflow:hidden}
+  body{width:1280px;height:800px;position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:#191919;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(255,255,255,.35), transparent 60%),
+      #FCBB10}
+  .comb{position:absolute;inset:0;opacity:.10;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v31L28 62 2 47V16zM28 62v35M2 47 0 48M54 47l2 1' fill='none' stroke='%23191919' stroke-width='1.5'/%3E%3C/svg%3E");}
+  .head{position:absolute;left:56px;top:40px;right:56px;display:flex;justify-content:space-between;align-items:flex-start}
+  h1{margin:0;font-size:36px;line-height:44px;font-weight:700;letter-spacing:-0.6px}
+  .sub{margin:6px 0 0;font-size:18px;line-height:26px;color:rgba(25,25,25,.72)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;line-height:24px;margin-top:4px}
+  .brand img{width:40px;height:40px}
+  .frame{position:absolute;left:48px;top:150px;width:1184px;bottom:-12px;background:#fff;border-radius:14px 14px 0 0;overflow:hidden;
+    box-shadow:0 30px 80px -20px rgba(60,40,0,.45),0 0 0 1px rgba(25,25,25,.12)}
+  .bar{height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#EDEAE6;border-bottom:1px solid #DCD7D0}
+  .dot{width:12px;height:12px;border-radius:50%;background:#D9D3CC}
+  .url{margin-left:16px;flex:1;max-width:420px;height:26px;border-radius:13px;background:#fff;display:flex;align-items:center;padding:0 14px;font-size:13px;color:#6B6B6B}
+  .ext{margin-left:auto;width:28px;height:28px;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #DCD7D0}
+  .ext img{width:20px;height:20px}
+  iframe{display:block;border:0;width:1184px;height:622px}
+  .cursor{position:absolute;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+</style>
+</head>
+<body>
+  <div class="comb"></div>
+  <div class="head">
+    <div><h1 id="t"></h1><p class="sub" id="s"></p></div>
+    <div class="brand"><img src="../../extension/icons/icon-128.png" alt="">Bluffy Bee</div>
+  </div>
+  <div class="frame" id="frame">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">halden.example/shop</span><span class="ext"><img src="../../extension/icons/icon-48.png" alt=""></span></div>
+    <iframe id="site" src="site.html" scrolling="no"></iframe>
+  </div>
+  <svg class="cursor" id="cur" viewBox="0 0 22 22"><path d="M3 2v16l4.5-4 3 7 3-1.3-3-6.8H17z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+<script>
+const SHOTS = {
+  1: { t: 'Hover anything. Read it like a design file.', s: 'Size, fill, corner radius with smoothing, stroke, padding and effects.', scroll: 300, el: '.card:nth-child(2)', at: [0.6, 0.975] },
+  2: { t: 'Every type detail, exact.', s: 'Font, weight, size, line height, letter spacing, alignment and colour.', scroll: 0, el: 'h1', at: [0.25, 0.3] },
+  3: { t: 'Spacing drawn right on the page.', s: 'Padding, gutters, margins and distances, in px.', scroll: 300, gap: true },
+  4: { t: 'See what changes on hover.', s: 'Default → hover, side by side, only when something changes.', scroll: 0, el: '.btn', at: [0.04, 0.5] },
+  5: { t: 'Click to pin. Copy any value or image.', s: 'Values and colours copy in one click. Images copy at original size.', scroll: 300, el: '.card:nth-child(1) img', at: [0.55, 0.45], toast: 'Image copied · 1200 × 1200 PNG' },
+};
+const n = new URLSearchParams(location.search).get('n') || '1';
+const cfg = SHOTS[n];
+document.getElementById('t').textContent = cfg.t;
+document.getElementById('s').textContent = cfg.s;
+const frame = document.getElementById('frame'), site = document.getElementById('site');
+let x, y;
+// Rendered by render.js: prep() scrolls and returns where the real mouse should go, pin() pins the panel there.
+window.prep = () => {
+  const w = site.contentWindow, d = site.contentDocument;
+  w.scrollTo(0, cfg.scroll);
+  if (cfg.gap) {
+    const a = d.querySelector('.card:nth-child(1)').getBoundingClientRect(), b = d.querySelector('.card:nth-child(2)').getBoundingClientRect();
+    x = (a.right + b.left) / 2; y = a.top + a.height * 0.45;
+  } else {
+    const r = d.querySelector(cfg.el).getBoundingClientRect();
+    x = r.left + r.width * cfg.at[0]; y = r.top + r.height * cfg.at[1];
+  }
+  x = Math.round(x); y = Math.round(y);
+  const fr = frame.getBoundingClientRect();
+  return { x: fr.left + x, y: fr.top + 40 + y };
+};
+window.pin = () => {
+  const w = site.contentWindow, d = site.contentDocument;
+  w.__bluffyTest(x, y, true);
+  const host = d.querySelector('bluffy-bee'), root = host && host.shadowRoot;
+  const toast = root && root.querySelector('.toast');
+  const setToast = () => { if (toast) { if (cfg.toast) { toast.textContent = cfg.toast; toast.hidden = false; toast.style.borderColor = '#14AE5C'; } else toast.hidden = true; } };
+  setToast(); setTimeout(setToast, 4000); // after the start-up toast's own timer
+  const fr = frame.getBoundingClientRect(), cur = document.getElementById('cur');
+  cur.style.left = (fr.left + x - 3) + 'px'; cur.style.top = (fr.top + 40 + y - 2) + 'px';
+};
+site.addEventListener('load', () => { document.body.dataset.ready = '1'; });
+</script>
+</body>
+</html>

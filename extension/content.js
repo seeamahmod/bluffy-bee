@@ -32,6 +32,7 @@
   const pct = (v) => Math.round(num(v) * 100) + '%';
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
   const nz = (v) => Math.abs(v) >= 0.5;
+  const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 
   function splitTop(str) {
     const out = []; let depth = 0, start = 0;
@@ -440,7 +441,7 @@
     const label0 = item.kind === 'svg' ? `SVG · ${item.w} × ${item.h}` : item.kind === 'canvas' ? `Canvas · ${item.w} × ${item.h}` :
       (item.w ? `${formatOf(item.url)} · ${item.w} × ${item.h}` : `${formatOf(item.url)} · …`);
     const top = h('span', 'v', label0);
-    const name = item.url ? decodeURIComponent((item.url.split(/[?#]/)[0].split('/').pop() || '').slice(0, 80)) || 'image' : item.kind === 'svg' ? 'Inline vector' : 'Canvas';
+    const name = item.url ? safeDecode((item.url.split(/[?#]/)[0].split('/').pop() || '').slice(0, 80)) || 'image' :item.kind === 'svg' ? 'Inline vector' : 'Canvas';
     info.append(top, h('span', 'ims', item.url && item.url.startsWith('data:') ? 'Embedded image' : name));
     r.append(th, info);
     const btn = (act, title) => { const b = h('span', 'ib'); b.dataset.act = act; b.dataset.i = String(i); b.title = title; b.append(ACT_ICON[act === 'img-copy' ? 'copy' : act === 'img-link' ? 'link' : 'open']()); return b; };
@@ -468,7 +469,7 @@
       const res = await fetch(item.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
       if (res.ok) return await res.blob();
     } catch { /* site blocks cross-origin reads */ }
-    if (!EXT || !/^https?:/i.test(item.url)) throw new Error('blocked');
+    if (!EXT || !/^https?:/i.test(item.url) || item.url.length > 4096) throw new Error('blocked');
     const r = await chrome.runtime.sendMessage({ type: 'bluffy:fetch-image', url: item.url });
     if (r && r.ok) {
       const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
@@ -490,7 +491,7 @@
   function imageAction(act, item) {
     if (!item) return;
     if (act === 'img-link') { copy(item.url, 'image link'); return; }
-    if (act === 'img-open') { window.open(item.url, '_blank', 'noopener,noreferrer'); return; }
+    if (act === 'img-open') { if (/^https?:/i.test(item.url || '')) window.open(item.url, '_blank', 'noopener,noreferrer'); return; }
     // Call clipboard.write synchronously inside the click so Chrome keeps the user gesture.
     if (item.kind === 'svg' || item.kind === 'svgurl') {
       const p = svgText(item).then((t) => new Blob([t], { type: 'text/plain' }));

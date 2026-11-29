@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Halden Ceramics</title>
+<style>
+  *{box-sizing:border-box}
+  html{scrollbar-width:none}
+  body{margin:0;background:#F7F2EA;color:#2A2420;font:15px/24px "Segoe UI",system-ui,sans-serif}
+  nav{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:1px solid #E9E0D3}
+  .logo{font:600 22px/28px Georgia,serif;letter-spacing:-0.3px}
+  .links{display:flex;gap:32px;color:#6B5F55;font-size:14px}
+  .cart{padding:8px 16px;border-radius:999px;border:1px solid #2A2420;font-size:14px;line-height:20px;font-weight:600}
+  .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;padding:56px 40px 40px}
+  h1{margin:0;max-width:620px;font:400 48px/56px Georgia,serif;letter-spacing:-1px;color:#2A2420}
+  .lead{margin:16px 0 0;max-width:460px;color:#6B5F55;font-size:16px;line-height:26px}
+  .btn{flex:none;display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border-radius:12px;background:#2A2420;color:#FFF8EE;font-weight:600;font-size:15px;line-height:20px;box-shadow:0 1px 2px rgba(42,36,32,.2);transition:background-color .2s,box-shadow .2s}
+  .btn:hover{background:#C4683F;box-shadow:0 10px 24px -8px rgba(196,104,63,.55)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:0 40px 56px}
+  .card{background:#FFFFFF;border:1px solid #EFE7DC;border-radius:20px;corner-shape:squircle;padding:12px 12px 20px;box-shadow:0 12px 32px -12px rgba(42,36,32,.18)}
+  .card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;padding:16px 8px 0}
+  .name{font:600 17px/24px Georgia,serif}
+  .price{color:#6B5F55;font-size:14px}
+  .tag{margin:4px 8px 0;color:#9A8C80;font-size:13px;line-height:20px}
+</style>
+</head>
+<body>
+  <nav><div class="logo">Halden</div><div class="links"><span>Shop</span><span>Studio</span><span>Journal</span><span>Visit</span></div><div class="cart">Cart (2)</div></nav>
+  <section class="hero">
+    <div>
+      <h1>Slow-made ceramics for everyday tables.</h1>
+      <p class="lead">Thrown by hand in small batches, glazed in earthy tones and fired twice for pieces that last.</p>
+    </div>
+    <a class="btn"><span>Shop the collection</span><span>→</span></a>
+  </section>
+  <section class="grid" id="shop">
+    <article class="card"><img src="img/piece-1.jpg" alt=""><div class="meta"><span class="name">Terra vase</span><span class="price">$68</span></div><p class="tag">Stoneware · 24 cm</p></article>
+    <article class="card"><img src="img/piece-2.jpg" alt=""><div class="meta"><span class="name">Moss bowl</span><span class="price">$42</span></div><p class="tag">Porcelain · 18 cm</p></article>
+    <article class="card"><img src="img/piece-3.jpg" alt=""><div class="meta"><span class="name">Dusk jug</span><span class="price">$54</span></div><p class="tag">Stoneware · 1 L</p></article>
+  </section>
+  <script src="../../extension/content.js"></script>
+</body>
+</html>

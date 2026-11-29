@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bluffy Bee — small promo tile</title>
+<style>
+  html,body{margin:0;overflow:hidden}
+  body{width:440px;height:280px;position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:#191919;
+    background:radial-gradient(420px 260px at 85% 0%, rgba(255,255,255,.4), transparent 65%),#FCBB10;
+    display:flex;align-items:center;gap:20px;padding:0 36px;box-sizing:border-box}
+  .comb{position:absolute;inset:0;opacity:.10;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v31L28 62 2 47V16zM28 62v35M2 47 0 48M54 47l2 1' fill='none' stroke='%23191919' stroke-width='1.5'/%3E%3C/svg%3E")}
+  .mark{position:relative;flex:none;width:132px;height:132px;border-radius:30px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 40px -14px rgba(60,40,0,.55)}
+  .mark img{width:104px;height:104px;filter:drop-shadow(0 0 0 #fff)}
+  .sel{position:absolute;inset:-8px;border:1.5px solid #0D99FF;border-radius:36px}
+  .sz{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);background:#0D99FF;color:#fff;font:600 11px/16px "Segoe UI";padding:1px 6px;border-radius:4px;white-space:nowrap}
+  .txt{position:relative}
+  h1{margin:0;font-size:38px;line-height:44px;font-weight:800;letter-spacing:-0.8px}
+  p{margin:8px 0 0;font-size:17px;line-height:23px;font-weight:600;color:rgba(25,25,25,.78)}
+</style>
+</head>
+<body data-ready="1">
+  <div class="comb"></div>
+  <div class="mark"><img src="../../assets/logo.png" alt=""><span class="sel"></span><span class="sz">W 132 × H 132</span></div>
+  <div class="txt"><h1>Bluffy Bee</h1><p>Inspect any website like a design file.</p></div>
+</body>
+</html>

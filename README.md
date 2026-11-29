@@ -45,10 +45,12 @@ Some sites (Facebook, many CDNs) don't let other pages read their images. The fi
 ## Security & weight
 
 - Manifest V3 with only `activeTab` + `scripting`. **No host permissions** by default — it can only touch a tab after you click the bee or press the shortcut. The one optional permission (reading images on other sites) is only requested when you ask to copy a blocked image.
-- No network requests, no storage, no analytics, no remote code, no `eval`. Strict extension-page CSP.
-- The overlay lives in a **closed** Shadow DOM. Page data is written with `textContent` only — nothing from the page is parsed as HTML.
+- No data collection, no storage, no analytics, no remote code, no `eval`. Strict extension-page CSP (`default-src 'self'`).
+- No other extension or web page can talk to it (`externally_connectable` is empty); the background worker only accepts strictly shaped messages from its own content script.
+- Image copying (optional) fetches only the one image you clicked: **no cookies**, only public `http(s)` hosts (never localhost or private networks, also after redirects), only raster image types, 25 MB cap, 15 s timeout.
+- The overlay lives in a **closed** Shadow DOM. Page data is written with `textContent` only — nothing from the page is parsed as HTML. "Open original" only opens `http(s)` links.
 - Page clicks are blocked only while inspecting, so nothing gets clicked by accident.
-- No dependencies, no build step.
+- No dependencies, no build step. See [PRIVACY.md](PRIVACY.md).
 
 ## Develop
 
@@ -57,6 +59,8 @@ Some sites (Facebook, many CDNs) don't let other pages read their images. The fi
 ```powershell
 Compress-Archive -Path extension\* -DestinationPath dist\bluffy-bee.zip -Force
 ```
+
+Chrome Web Store images live in `store/` and the listing text in [store/LISTING.md](store/LISTING.md). To re-render the images after a UI change, run `node store/src/serve.js` in one terminal and `node store/src/render.js` in another.
 
 ## License
 
