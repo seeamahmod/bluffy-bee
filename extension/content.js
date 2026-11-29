@@ -139,7 +139,9 @@
   function field(prefix, val, copy) {
     const f = h('div', 'f'); const pre = h('span', 'p');
     if (typeof prefix === 'string') pre.textContent = prefix; else pre.append(prefix);
-    f.append(pre, h('span', 'v', val), ICON.copy());
+    f.append(pre, h('span', 'v', val));
+    if (copy === false) return f; // descriptive value, nothing worth copying
+    f.append(ICON.copy());
     return copyable(f, copy == null ? val : copy);
   }
   // Figma's padding icons: horizontal (bars left/right), vertical (bars top/bottom), and per side.
@@ -509,19 +511,19 @@
       if (c) sec.append(colorRow(c));
       const uniform = live.every(Boolean) && allEqual(w);
       const weight = uniform ? len(w[i]) : w.map((v, k) => (live[k] ? r2(v) : 0)).join(' · ') + 'px';
-      sec.append(row(field('≡', weight), field('▣', 'Inside'), field('┄', cap(sty[i]))));
+      sec.append(row(field('≡', weight), field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
       if (!uniform) sec.append(label('Weight per side: top · right · bottom · left'));
       any = true;
     }
     const ow = num(cs.outlineWidth);
     if (cs.outlineStyle !== 'none' && ow > 0) {
       const c = parseColor(cs.outlineColor); if (c) sec.append(colorRow(c));
-      sec.append(row(field('≡', len(ow)), field('▣', 'Outside'), field('┄', cap(cs.outlineStyle))));
+      sec.append(row(field('≡', len(ow)), field('▣', 'Outside', false), field('┄', cap(cs.outlineStyle), false)));
       any = true;
     }
     if (el instanceof SVGElement && cs.stroke && cs.stroke !== 'none' && num(cs.strokeWidth) > 0) {
       const c = parseColor(cs.stroke); if (c) sec.append(colorRow(c));
-      sec.append(row(field('≡', len(num(cs.strokeWidth))), field('▣', 'Center'), field('┄', cs.strokeDasharray && cs.strokeDasharray !== 'none' ? 'Dashed' : 'Solid')));
+      sec.append(row(field('≡', len(num(cs.strokeWidth))), field('▣', 'Center', false), field('┄', cs.strokeDasharray && cs.strokeDasharray !== 'none' ? 'Dashed' : 'Solid', false)));
       any = true;
     }
     return any ? sec : null;
