@@ -153,6 +153,16 @@
       return svg([['rect', { x: 2.5, y: 2.5, width: 11, height: 11, rx: 1.5, ...st('#7A7A7A') }], ['rect', { ...bar, rx: 0.5, fill: '#B3B3B3' }]]);
     },
   };
+  // Figma's stroke-side icons: a box with one edge highlighted (0 top, 1 right, 2 bottom, 3 left).
+  const SIDE_ICON = (i) => {
+    const d = ['M3 3.5H13', 'M12.5 3V13', 'M3 12.5H13', 'M3.5 3V13'][i];
+    return svg([['rect', { x: 3.5, y: 3.5, width: 9, height: 9, rx: 1, stroke: '#7A7A7A', 'stroke-width': 1, 'stroke-dasharray': '1.5 1.5' }], P(d, '#FFFFFF', 1.6)]);
+  };
+  // Figma's corner icons: ⌜ ⌝ ⌟ ⌞ (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left).
+  const CORNER_ICON = (i) => svg([P(['M4 12V7a3 3 0 013-3h5', 'M4 4h5a3 3 0 013 3v5', 'M12 4v5a3 3 0 01-3 3H4', 'M12 12H7a3 3 0 01-3-3V4'][i], '#B3B3B3', 1.3)]);
+  /** Four per-side / per-corner values as a Figma-style 2 × 2 grid of copyable fields. */
+  const grid4 = (icons, vals, order) => [row(field(icons(order[0]), len(vals[order[0]])), field(icons(order[1]), len(vals[order[1]]))),
+    row(field(icons(order[2]), len(vals[order[2]])), field(icons(order[3]), len(vals[order[3]])))];
   /** Padding the way Figma shows it: horizontal + vertical, or four sides when they differ. */
   function paddingFields(p) {
     const [t, r, b, l] = p;
@@ -531,7 +541,7 @@
       const uniform = live.every(Boolean) && allEqual(w);
       const weight = uniform ? len(w[i]) : w.map((v, k) => (live[k] ? r2(v) : 0)).join(' · ') + 'px';
       if (uniform) sec.append(row(field('≡', weight), field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
-      else sec.append(label('Weight per side: top · right · bottom · left'), row(field('≡', weight)), row(field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
+      else sec.append(...grid4(SIDE_ICON, w.map((v, k) => (live[k] ? v : 0)), [0, 1, 2, 3]), row(field('▣', 'Inside', false), field('┄', cap(sty[i]), false)));
       any = true;
     }
     const ow = num(cs.outlineWidth);
@@ -971,8 +981,10 @@
     const ap = section('Appearance'); const items = [];
     if (num(cs.opacity) < 1) items.push(field('◐', pct(cs.opacity)));
     const rad = radii(cs, r);
-    if (rad.some(nz)) items.push(field('⌜', allEqual(rad) ? len(rad[0]) : rad.map(r2).join(' · ') + 'px'));
+    const sameRad = allEqual(rad);
+    if (rad.some(nz) && sameRad) items.push(field('⌜', len(rad[0])));
     if (items.length) ap.append(row(...items, ...(items.length === 1 ? [spacer()] : [])));
+    if (rad.some(nz) && !sameRad) ap.append(...grid4(CORNER_ICON, rad, [0, 1, 3, 2]));
     const sm = smoothing(cs);
     if (sm) { const x = h('div', 'pr'); const lab = h('span', 'pl', 'Corner smoothing'); x.append(lab, copyable(h('span', 'badge', sm), sm)); ap.append(x); }
     if (ap.children.length > 1) t.push(ap);
