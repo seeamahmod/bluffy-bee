@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/logo.png" width="128" alt="Bloopy Size logo"></p>
+<p align="center"><img src="assets/logo.png" width="128" alt="Bluffy Bee logo"></p>
 
-# Bloopy Size
+# Bluffy Bee
 
 A Chrome extension for designers: hover anything on any website and read it the way Figma shows it.
 
@@ -34,7 +34,7 @@ The tooltip only lists properties that actually exist — no `0px` radius, no `1
 
 Click an image row (or its blue button) to **copy the image straight to the clipboard** — ready to paste into Figma. It takes the largest version the site offers (from `srcset` / `image-set`) at its original pixel size. PNG originals are copied byte-for-byte; JPG, WebP, AVIF and others are copied as lossless PNG (the only image type the clipboard accepts). The second button **opens the original** file in a new tab.
 
-Some sites (Facebook, many CDNs) don't let other pages read their images. The first time you copy from one, Bloopy Size shows **Allow image copying**. Click it, approve once, and Copy image then works everywhere — like Chrome's own “Copy image”. This is an *optional* permission: it's never requested up front, the image is only read when you click copy, nothing is sent anywhere, and you can turn it off any time in `chrome://extensions` → Bloopy Size → Site access.
+Some sites (Facebook, many CDNs) don't let other pages read their images. The first time you copy from one, Bluffy Bee shows **Allow image copying**. Click it, approve once, and Copy image then works everywhere — like Chrome's own “Copy image”. This is an *optional* permission: it's never requested up front, the image is only read when you click copy, nothing is sent anywhere, and you can turn it off any time in `chrome://extensions` → Bluffy Bee → Site access.
 
 ## Install (developer mode)
 
@@ -55,7 +55,7 @@ Some sites (Facebook, many CDNs) don't let other pages read their images. The fi
 `dev/demo.html` loads the content script directly (it starts automatically outside the extension). Serve the repo root with any static server and open `/dev/demo.html`.
 
 ```powershell
-Compress-Archive -Path extension\* -DestinationPath dist\bloopy-size.zip -Force
+Compress-Archive -Path extension\* -DestinationPath dist\bluffy-bee.zip -Force
 ```
 
 ## License

@@ -1,5 +1,5 @@
 /*
- * Bloopy Size — hover inspector.
+ * Bluffy Bee — hover inspector.
  *
  * Security notes
  * - Injected only on demand (activeTab). No network access, no eval, no remote code.
@@ -10,8 +10,8 @@
  */
 (() => {
   'use strict';
-  if (globalThis.__bloopySize) return;
-  globalThis.__bloopySize = true;
+  if (globalThis.__bluffyBee) return;
+  globalThis.__bluffyBee = true;
 
   const EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
   const doc = document;
@@ -469,7 +469,7 @@
       if (res.ok) return await res.blob();
     } catch { /* site blocks cross-origin reads */ }
     if (!EXT || !/^https?:/i.test(item.url)) throw new Error('blocked');
-    const r = await chrome.runtime.sendMessage({ type: 'bloopy:fetch-image', url: item.url });
+    const r = await chrome.runtime.sendMessage({ type: 'bluffy:fetch-image', url: item.url });
     if (r && r.ok) {
       const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1167,13 +1167,13 @@
     const ok = await writeClipboard(txt);
     showToast(ok ? 'Copied ' + (what || txt) : 'This page blocked copying');
   }
-  /** The site blocks image reads: offer the one-time optional permission (opens a small Bloopy Size window). */
+  /** The site blocks image reads: offer the one-time optional permission (opens a small Bluffy Bee window). */
   function askImagePermission() {
     if (!toast) return;
     clearTimeout(toastTimer);
     toast.replaceChildren(h('span', null, 'This site blocks copying images.'));
     const b = h('button', 'tbtn', 'Allow image copying');
-    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chrome.runtime.sendMessage({ type: 'bloopy:ask-image-permission' }).catch(() => {}); toast.hidden = true; toast.classList.remove('ask'); });
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chrome.runtime.sendMessage({ type: 'bluffy:ask-image-permission' }).catch(() => {}); toast.hidden = true; toast.classList.remove('ask'); });
     toast.append(b); toast.classList.add('ask'); toast.hidden = false;
     toastTimer = setTimeout(() => { if (toast) { toast.hidden = true; toast.classList.remove('ask'); } }, 8000);
   }
@@ -1294,7 +1294,7 @@
   function on() {
     if (active) return;
     active = true; pinned = false; tipPos = null;
-    host = doc.createElement('bloopy-size');
+    host = doc.createElement('bluffy-bee');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;';
     root = host.attachShadow({ mode: EXT ? 'closed' : 'open' }); // open only on the local demo page, for testing
     try { const sheet = new CSSStyleSheet(); sheet.replaceSync(CSS); root.adoptedStyleSheets = [sheet]; }
@@ -1312,7 +1312,7 @@
     addEventListener('click', onClick, OPTS);
     for (const t of SWALLOWED) addEventListener(t, swallow, OPTS);
     notify(); schedule();
-    showToast('Bloopy Size on · Esc to exit');
+    showToast('Bluffy Bee on · Esc to exit');
   }
   function off() {
     if (!active) return;
@@ -1329,18 +1329,18 @@
     host = root = layer = tip = toast = null;
     notify();
   }
-  function notify() { if (EXT) chrome.runtime.sendMessage({ type: 'bloopy:state', active }).catch(() => {}); }
+  function notify() { if (EXT) chrome.runtime.sendMessage({ type: 'bluffy:state', active }).catch(() => {}); }
 
   if (EXT) {
     chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (!sender || sender.id !== chrome.runtime.id || !msg) return;
-      if (msg.type === 'bloopy:toggle') { active ? off() : on(); reply({ active }); }
-      else if (msg.type === 'bloopy:status') reply({ active });
+      if (msg.type === 'bluffy:toggle') { active ? off() : on(); reply({ active }); }
+      else if (msg.type === 'bluffy:status') reply({ active });
     });
   } else {
     on(); // local demo page only
-    globalThis.__bloopyTest = (x, y, pin) => { mx = x; my = y; if (pin) { pinned = false; update(); pinned = true; render(cur); } else { pinned = false; update(); } }; // tests without animation frames
-    globalThis.__bloopyImages = () => imgItems.map((i) => ({ kind: i.kind, url: i.url, w: i.w, h: i.h }));
-    globalThis.__bloopyPng = async (i) => { const b = await pngBlob(imgItems[i]); return { type: b.type, size: b.size, w: imgItems[i].w, h: imgItems[i].h }; };
+    globalThis.__bluffyTest = (x, y, pin) => { mx = x; my = y; if (pin) { pinned = false; update(); pinned = true; render(cur); } else { pinned = false; update(); } }; // tests without animation frames
+    globalThis.__bluffyImages = () => imgItems.map((i) => ({ kind: i.kind, url: i.url, w: i.w, h: i.h }));
+    globalThis.__bluffyPng = async (i) => { const b = await pngBlob(imgItems[i]); return { type: b.type, size: b.size, w: imgItems[i].w, h: imgItems[i].h }; };
   }
 })();

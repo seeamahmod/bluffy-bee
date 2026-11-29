@@ -1,6 +1,6 @@
 'use strict';
 
-// Bloopy Size service worker.
+// Bluffy Bee service worker.
 // - Clicking the toolbar bee (or Alt+Shift+I) injects the inspector into the
 //   current tab and toggles it.
 // - Copy image: when a site blocks other pages from reading its images, the
@@ -15,12 +15,12 @@ async function toggleIn(tab) {
   if (!tab || typeof tab.id !== 'number') return;
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-    await chrome.tabs.sendMessage(tab.id, { type: 'bloopy:toggle' });
+    await chrome.tabs.sendMessage(tab.id, { type: 'bluffy:toggle' });
   } catch {
     // Browser-protected page (chrome://, Web Store, PDF viewer…). Flash a hint.
     await chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#F24822' });
     await chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
-    await chrome.action.setTitle({ tabId: tab.id, title: 'Bloopy Size can’t run on this page' });
+    await chrome.action.setTitle({ tabId: tab.id, title: 'Bluffy Bee can’t run on this page' });
     setTimeout(() => chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {}), 1500);
   }
 }
@@ -56,17 +56,17 @@ async function fetchImage(rawUrl) {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!sender || sender.id !== chrome.runtime.id || !msg) return;
 
-  if (msg.type === 'bloopy:state' && sender.tab) {
+  if (msg.type === 'bluffy:state' && sender.tab) {
     const tabId = sender.tab.id;
     chrome.action.setBadgeBackgroundColor({ tabId, color: '#0D99FF' }).catch(() => {});
     chrome.action.setBadgeText({ tabId, text: msg.active === true ? 'ON' : '' }).catch(() => {});
     return;
   }
-  if (msg.type === 'bloopy:fetch-image' && sender.tab && typeof msg.url === 'string') {
+  if (msg.type === 'bluffy:fetch-image' && sender.tab && typeof msg.url === 'string') {
     fetchImage(msg.url).then(reply, () => reply({ ok: false }));
     return true; // async reply
   }
-  if (msg.type === 'bloopy:ask-image-permission' && sender.tab) {
+  if (msg.type === 'bluffy:ask-image-permission' && sender.tab) {
     chrome.windows.create({ url: chrome.runtime.getURL('permission.html'), type: 'popup', width: 380, height: 330, focused: true }).catch(() => {});
   }
 });
