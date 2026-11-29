@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" width="128" alt="Bloopy Size logo"></p>
+
 # Bloopy Size
 
 A Chrome extension for designers: hover anything on any website and read it the way Figma shows it.
