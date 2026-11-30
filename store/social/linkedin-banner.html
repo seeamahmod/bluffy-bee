@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bluffy Bee — LinkedIn banner (1584×396)</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;overflow:hidden}
+  body{width:1584px;height:396px;position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:#191919;
+    background:radial-gradient(700px 380px at 45% -20%, rgba(255,255,255,.45), transparent 65%),#FCBB10}
+  .comb{position:absolute;inset:0;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v31L28 62 2 47V16zM28 62v35M2 47 0 48M54 47l2 1' fill='none' stroke='%23191919' stroke-width='1.5'/%3E%3C/svg%3E")}
+  /* Left ~30% stays quiet: LinkedIn puts the profile photo there. */
+  .bee{position:absolute;left:150px;top:44px;width:150px;transform:rotate(-14deg);opacity:.95;filter:drop-shadow(0 14px 22px rgba(60,40,0,.35))}
+  .trail{position:absolute;left:40px;top:20px;width:300px;height:200px}
+  .text{position:absolute;left:470px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center}
+  .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;background:#191919;color:#fff;font-size:15px;font-weight:600}
+  .pill i{width:10px;height:10px;border-radius:50%;background:#14AE5C;box-shadow:0 0 0 3px rgba(20,174,92,.3)}
+  h1{margin:16px 0 0;font-size:60px;line-height:64px;font-weight:800;letter-spacing:-1.6px}
+  h1 em{font-style:normal;background:#191919;color:#FCBB10;padding:0 12px;border-radius:12px}
+  p{margin:14px 0 0;font-size:21px;line-height:29px;font-weight:600;color:rgba(25,25,25,.78)}
+  .shot{position:absolute;right:40px;top:34px;width:500px;height:340px;border-radius:14px;overflow:hidden;transform:rotate(2.5deg);
+    background:url("../screenshot-4-hover.png") -560px -150px/1180px auto no-repeat #fff;
+    box-shadow:0 28px 60px -18px rgba(60,40,0,.55),0 0 0 1px rgba(25,25,25,.15)}
+  .tag{position:absolute;right:390px;bottom:26px;transform:rotate(-4deg);background:#0D99FF;color:#fff;font:700 15px/20px "Segoe UI";padding:6px 12px;border-radius:8px;box-shadow:0 10px 20px -8px rgba(13,153,255,.6)}
+</style>
+</head>
+<body>
+  <div class="comb"></div>
+  <svg class="trail" viewBox="0 0 300 200"><path d="M10 170 C 60 120, 40 60, 110 70 S 170 150, 200 90" fill="none" stroke="#191919" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity=".55"/></svg>
+  <img class="bee" src="../../assets/logo.png" alt="">
+  <div class="text">
+    <span class="pill"><i></i>Now live on the Chrome Web Store</span>
+    <h1><em>Bluffy Bee</em> is live!</h1>
+    <p>Hover anything on a website and read it like a design file. Size, spacing, type, effects, all copyable.</p>
+  </div>
+  <div class="shot"></div>
+  <div class="tag">Free for designers</div>
+</body>
+</html>
