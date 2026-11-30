@@ -50,7 +50,7 @@ Some sites (Facebook, many CDNs) don't let other pages read their images. The fi
 - Image copying (optional) fetches only the one image you clicked: **no cookies**, only public `http(s)` hosts (never localhost or private networks, also after redirects), only raster image types, 25 MB cap, 15 s timeout.
 - The overlay lives in a **closed** Shadow DOM. Page data is written with `textContent` only — nothing from the page is parsed as HTML. "Open original" only opens `http(s)` links.
 - Page clicks are blocked only while inspecting, so nothing gets clicked by accident.
-- No dependencies, no build step. See [PRIVACY.md](PRIVACY.md).
+- No dependencies, no build step. See the [privacy policy](https://bluffy-bee-privacy.vercel.app).
 
 ## Develop
 

@@ -72,7 +72,7 @@ Inspect the layout and styles of elements on the current web page (size, spacing
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - I do not use or transfer user data to determine creditworthiness or for lending purposes
 
-**Privacy policy URL:** https://github.com/seeamahmod/bluffy-bee/blob/main/PRIVACY.md
+**Privacy policy URL:** https://bluffy-bee-privacy.vercel.app
 
 ## Distribution tab
 
